@@ -1,0 +1,62 @@
+---
+// The slanted cell: the unit of the design. It frames an illustration from
+// src/assets/art/ when the file exists, and a woven lattice when it does not.
+// Size the cell from outside (width and height, or aspect-ratio); the slant
+// stays at 14 degrees whatever its size.
+import { Picture } from 'astro:assets';
+import LatticeFill from './LatticeFill.astro';
+import { getArt, type Tone } from '../lib/art';
+
+interface Props {
+  /** File name in src/assets/art/ without extension, e.g. "area-01-drones" */
+  art?: string;
+  alt?: string;
+  tone: Tone;
+  accent?: Tone;
+  /** Which side runs off the screen (that side is not slanted) */
+  bleed?: 'right' | 'left' | 'none';
+  /** Responsive sizes attribute for the picture */
+  sizes?: string;
+  widths?: number[];
+  loading?: 'eager' | 'lazy';
+  fetchpriority?: 'high' | 'low' | 'auto';
+  class?: string;
+  [key: `data-${string}`]: string | undefined;
+}
+const {
+  art,
+  alt = '',
+  tone,
+  accent,
+  bleed = 'none',
+  sizes = '(min-width: 1100px) 60vw, 100vw',
+  widths = [480, 800, 1200, 1600],
+  loading = 'lazy',
+  fetchpriority,
+  class: cls,
+  ...rest
+} = Astro.props;
+const image = getArt(art);
+---
+
+<div class:list={['cell', { 'cell--bleed-r': bleed === 'right', 'cell--bleed-l': bleed === 'left' }, cls]} {...rest}>
+  <div class="cell__clip">
+    {
+      image ? (
+        <Picture
+          src={image}
+          alt={alt}
+          widths={widths.filter((w) => w <= image.width).concat(image.width < widths[0] ? [image.width] : [])}
+          sizes={sizes}
+          formats={['avif', 'webp']}
+          fallbackFormat="webp"
+          loading={loading}
+          decoding="async"
+          fetchpriority={fetchpriority}
+        />
+      ) : (
+        <LatticeFill tone={tone} accent={accent} seed={art ?? tone} />
+      )
+    }
+  </div>
+</div>

@@ -1,0 +1,251 @@
+---
+// "Where it applies": the auto-sliding stage on the home page.
+// One application area at a time. Left 38%: the area in a flat silk colour,
+// its name in huge type and one sentence. Right 62%: its illustration in a
+// large slanted cell running off the right edge. All eight names stay visible
+// along the bottom; the current one carries the filling gold thread.
+// Data: applicationAreas in src/data/research.ts. Timing: src/data/sliders.ts.
+import { getEntry } from 'astro:content';
+import AutoSlider from './AutoSlider.astro';
+import SlantCell from './SlantCell.astro';
+import { applicationAreas } from '../data/research';
+import { url } from '../lib/url';
+import type { Tone } from '../lib/art';
+
+interface Props {
+  id: string;
+}
+const { id } = Astro.props;
+
+const accentPool: Tone[] = ['cobalt', 'rani', 'leaf', 'violet', 'peacock', 'ink', 'brick'];
+const areas = await Promise.all(
+  applicationAreas.map(async (a, k) => {
+    const papers = await Promise.all(
+      a.papers.map(async (pid) => {
+        const e = await getEntry('publications', pid);
+        if (!e) throw new Error(`applicationAreas → ${a.id}: paper "${pid}" is not in publications.yaml`);
+        const head = e.data.title.split(':')[0];
+        return { id: pid, short: head.length <= 32 ? head : e.data.title.slice(0, 30).trimEnd() + '…', title: e.data.title };
+      }),
+    );
+    const accent = accentPool.filter((t) => t !== a.tone)[k % 6];
+    return { ...a, papers, accent: a.tone === 'zari' ? ('ink' as Tone) : accent };
+  }),
+);
+---
+
+<AutoSlider
+  name="applications"
+  label="Where it applies: application areas"
+  items={areas.map((a) => ({ label: a.name, tone: a.tone }))}
+  picker="names"
+  class="stage"
+  id={id}
+>
+  <header class="stage__head" slot="head">
+    <h2 class="stage__title">Where it applies</h2>
+    <p class="stage__note">Application areas of our research. Images are illustrations.</p>
+  </header>
+
+  {
+    areas.map((a, k) => (
+      <article class="stage__slide" data-slide data-tone={a.tone}>
+        <div class="stage__copy">
+          <h3 class="stage__name">{a.name}</h3>
+          <p class="stage__network">{a.network}</p>
+          <p class="stage__sentence">{a.sentence}</p>
+          {a.papers.length > 0 && (
+            <p class="stage__papers">
+              <span>{a.papers.length > 1 ? 'Papers' : 'Paper'}</span>
+              {a.papers.map((p) => (
+                <a href={url(`/publications/#${p.id}`)} title={p.title}>
+                  {p.short}
+                </a>
+              ))}
+            </p>
+          )}
+        </div>
+        <SlantCell
+          class="stage__art"
+          art={a.art}
+          alt={a.alt}
+          tone={a.tone}
+          accent={a.accent}
+          bleed="right"
+          sizes="(min-width: 900px) 62vw, 100vw"
+          widths={[480, 800, 1200, 1600, 2000]}
+          loading={k === 0 ? 'eager' : 'lazy'}
+        />
+      </article>
+    ))
+  }
+</AutoSlider>
+
+<style>
+  /* ---- Desktop and tablet: head and controls lie over full-height slides --- */
+  :global(.stage) {
+    --head-h: clamp(7.5rem, 17vh, 10rem);
+    --ctl-h: 5.75rem;
+    position: relative;
+  }
+  .stage__head {
+    position: absolute;
+    z-index: 3;
+    top: 0;
+    left: 0;
+    width: 38%;
+    padding: clamp(1.75rem, 5vh, 3rem) var(--gutter) 0;
+    pointer-events: none;
+  }
+  .stage__title {
+    font-size: clamp(1.5rem, 2.2vw, 2rem);
+    font-stretch: 112%;
+    line-height: 1.05;
+  }
+  .stage__note {
+    margin: 0.4rem 0 0;
+    font-size: var(--fs-xs);
+    font-stretch: var(--wdth-label);
+    font-weight: 550;
+    color: var(--tone-fg-2);
+  }
+
+  .stage__slide {
+    display: grid;
+    grid-template-columns: 38% 62%;
+    min-height: 100svh;
+    background: var(--tone-bg);
+    color: var(--tone-fg);
+  }
+  .stage__copy {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: var(--head-h) var(--gutter) calc(var(--ctl-h) + 1.5rem);
+    min-width: 0;
+  }
+  .stage__name {
+    font-size: clamp(2.75rem, 5.1vw, 6.25rem);
+    font-weight: 700;
+    font-stretch: 108%;
+    line-height: 0.92;
+    letter-spacing: -0.035em;
+    hyphens: manual;
+  }
+  .stage__network {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: clamp(1.25rem, 3vh, 2rem) 0 0;
+    font-size: var(--fs-small);
+    font-stretch: var(--wdth-label);
+    font-weight: 650;
+    letter-spacing: 0.02em;
+    color: var(--tone-fg);
+  }
+  /* A short slanted thread before the label, in the slide's thread colour. */
+  .stage__network::before {
+    content: '';
+    flex: none;
+    width: 1.5rem;
+    height: 4px;
+    background: var(--tone-thread);
+    transform: skewX(-14deg);
+  }
+  .stage__sentence {
+    max-width: 26ch;
+    margin: 0.6rem 0 0;
+    font-size: var(--fs-lead);
+    line-height: 1.38;
+    color: var(--tone-fg);
+  }
+  .stage__papers {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 1rem;
+    margin: 1.25rem 0 0;
+    font-size: var(--fs-small);
+    font-stretch: var(--wdth-label);
+    font-weight: 600;
+  }
+  .stage__papers span { color: var(--tone-fg-2); font-weight: 550; }
+  .stage__papers a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
+    color: inherit;
+    text-decoration: none;
+    background: linear-gradient(currentColor, currentColor) 0 calc(100% - 10px) / 100% 2px no-repeat;
+  }
+  .stage__papers a:hover { background-image: linear-gradient(var(--tone-thread), var(--tone-thread)); background-size: 100% 4px; }
+
+  :global(.stage) :global(.stage__art) {
+    align-self: stretch;
+    margin: clamp(1.5rem, 4vh, 2.5rem) 0 var(--ctl-h);
+    min-height: 18rem;
+  }
+
+  :global(.stage) :global(.as__controls) {
+    position: absolute;
+    z-index: 3;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    min-height: var(--ctl-h);
+    padding: 0.75rem var(--gutter) 1rem;
+    align-items: flex-end;
+    background: var(--tone-bg);
+    transition: background-color 300ms var(--ease);
+  }
+
+  /* ---- Phones and small tablets: image on top, then words, then marks ---- */
+  @media (max-width: 899px) {
+    .stage__head {
+      position: static;
+      width: auto;
+      padding: 2.25rem var(--gutter) 1.25rem;
+    }
+    .stage__slide {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
+      min-height: 0;
+    }
+    :global(.stage) :global(.stage__art) {
+      order: -1;
+      margin: 0;
+      min-height: 0;
+      aspect-ratio: 4 / 3;
+      margin-left: var(--gutter);
+    }
+    .stage__copy { padding: 1.5rem var(--gutter) 1.75rem; justify-content: flex-start; }
+    .stage__name { font-size: clamp(2.4rem, 10.5vw, 4rem); }
+    .stage__sentence { max-width: 34ch; font-size: 1.125rem; }
+
+    :global(.stage) :global(.as__controls) {
+      position: static;
+      min-height: 0;
+      padding: 0 calc(var(--gutter) - 0.5rem) 1.25rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    :global(.stage) :global(.as__picker) { order: 5; flex: 1 0 100%; justify-content: space-between; }
+    :global(.stage) :global(.as__pick) { flex: 0 0 auto; width: 2.6rem; align-items: center; justify-content: center; }
+    :global(.stage) :global(.as__pick-label) {
+      position: absolute;
+      width: 1px; height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+    :global(.stage) :global(.as__track-line) { width: 1.6rem; transform: skewX(-14deg); }
+    :global(.stage) :global(.as__pick[aria-current='true'] .as__track-line) { width: 2.3rem; }
+    :global(.stage) :global(.as__step) { margin-left: auto; }
+    :global(.stage) :global(.as__step) + :global(.as__picker) + :global(.as__step) { margin-left: 0; }
+  }
+
+  /* The slide copy must stay readable when the screen is short and wide. */
+  @media (min-width: 900px) and (max-height: 640px) {
+    .stage__slide { min-height: 640px; }
+  }
+</style>

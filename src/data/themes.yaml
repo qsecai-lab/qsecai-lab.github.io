@@ -1,0 +1,70 @@
+# RESEARCH THEMES
+# The `id` is also the tag used on publications and projects, and the web
+# address of the theme page (/research/<id>/).
+# `color` is one of: blue, azure, violet, gold
+# `art` is the illustration's file name in src/assets/art/, without extension,
+# and `artAlt` says what it shows.
+
+- id: pqc
+  order: 1
+  title: Post-Quantum & Quantum-Safe Cryptography
+  shortTitle: Post-quantum cryptography
+  color: blue
+  summary: Designing and analysing protocols that stay secure against quantum computers, and planning a practical move from today's cryptography.
+  topics:
+    - ML-KEM, ML-DSA and other PQC schemes
+    - Hybrid PQC–QKD
+    - Quantum key distribution
+    - Cryptanalysis
+    - Migration strategies
+  relatedPaper: J4
+  art: theme-01-post-quantum
+  artAlt: "Woven illustration: a smartphone and a mobile tower joined by one wide gold beam filled with a lattice of points; dark tangled lines coming from both sides stop at the edge of the beam."
+
+- id: 5g6g
+  order: 2
+  title: 5G/6G & Network Slicing Security
+  shortTitle: 5G/6G security
+  color: azure
+  summary: Authentication and key agreement for mobile networks, from the device to the slice, the edge and the open RAN.
+  topics:
+    - 5G-AKA and AKMA
+    - Slice and cross-slice authentication
+    - O-RAN, SDN and NFV
+    - Edge and MEC security
+    - Zero trust
+  relatedPaper: J8
+  art: theme-02-mobile-networks
+  artAlt: "Woven illustration: a tall mobile tower receives a beam from a satellite and sends beams to a drone and a car; at its base the ground is cut into three stacked layers, each receiving its own beam."
+
+- id: ai
+  order: 3
+  title: AI for Security, Security of AI
+  shortTitle: AI and security
+  color: violet
+  summary: Using AI to detect and respond to attacks, and protecting AI systems, including language models and agents, from being attacked themselves.
+  topics:
+    - Intrusion detection
+    - Adversarial and poisoning attacks
+    - Prompt injection and LLM security
+    - Agentic AI security
+    - Adaptive response
+  relatedPaper: C6
+  art: theme-03-ai-security
+  artAlt: "Woven illustration: a neural network of glowing nodes watches over a mobile tower and its connected devices; the nodes nearest an intruding device with dark jagged signals have lit up to block it."
+
+- id: privacy
+  order: 4
+  title: Privacy, Identity & Federated Learning
+  shortTitle: Privacy and identity
+  color: gold
+  summary: Letting devices and organisations learn and authenticate together without exposing their data or identity.
+  topics:
+    - Federated learning
+    - Federated unlearning
+    - Zero-knowledge proofs
+    - Anonymity and unlinkability
+    - Blockchain-based identity
+  relatedPaper: C14
+  art: theme-04-privacy
+  artAlt: "Woven illustration: five smartphones around a mobile tower, each keeping its own small closed box of data and sending only one gold beam to the tower."

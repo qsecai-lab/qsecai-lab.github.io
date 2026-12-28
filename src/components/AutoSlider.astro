@@ -1,0 +1,403 @@
+---
+// AutoSlider: the one slider on the site (applications, highlights, people).
+//
+// Put the slides in the default slot, each as an element with `data-slide`
+// (and `data-tone` if it has its own silk). Give one picker item per slide.
+//
+// Behaviour (WAI-ARIA carousel pattern):
+// - Advances by itself every `sliderTiming[name]` ms and loops. The current
+//   indicator fills with gold as the time passes.
+// - Previous/next, the indicators, swipe and the arrow keys move it. A manual
+//   move gives that slide its full time again.
+// - Pause/Play button; once paused by the visitor it stays paused.
+// - Also pauses on hover, on keyboard focus inside, when the tab is hidden and
+//   when less than half of it is on screen, and resumes from where it was.
+// - prefers-reduced-motion: never starts by itself, no animation. Play works.
+// - Slides are not announced while it plays; a manual change is announced.
+// - Hidden slides are inert. Without JavaScript it is a scroll-snap row.
+import { sliderTiming, type SliderName } from '../data/sliders';
+
+interface Props {
+  name: SliderName;
+  label: string;
+  items: { label: string; tone?: string }[];
+  /** 'names': indicator shows the slide's name. 'marks': small thread marks. */
+  picker?: 'names' | 'marks';
+  /** Tone of the controls before the first slide is known */
+  tone?: string;
+  class?: string;
+  id?: string;
+}
+const { name, label, items, picker = 'marks', tone, class: cls, id } = Astro.props;
+const interval = sliderTiming[name];
+---
+
+<section
+  class:list={['as', `as--${picker}`, cls]}
+  id={id}
+  aria-roledescription="carousel"
+  aria-label={label}
+  data-autoslider
+  data-interval={interval}
+  data-tone={tone ?? items[0]?.tone}
+  style={`--as-interval:${interval}ms`}
+>
+  <slot name="head" />
+  <div class="as__viewport" data-as-viewport>
+    <div class="as__track" data-as-track>
+      <slot />
+    </div>
+  </div>
+
+  <div class="as__controls" data-as-controls>
+    <slot name="controls-start" />
+    <button class="as__btn as__play" type="button" data-as-play>
+      <svg class="as__icon-pause" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M5 3h3.4v14H5zM11.6 3H15v14h-3.4z" fill="currentColor"></path></svg>
+      <svg class="as__icon-play" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M5 2.5v15l12-7.5z" fill="currentColor"></path></svg>
+      <span data-as-play-label>Pause</span>
+    </button>
+    <button class="as__btn as__step" type="button" data-as-prev aria-label="Previous slide">
+      <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M12.5 3.5 6 10l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.2"></path></svg>
+    </button>
+    <div class="as__picker" role="group" aria-label="Choose a slide">
+      {
+        items.map((it, i) => (
+          <button class="as__pick" type="button" data-as-pick={i} aria-current={i === 0 ? 'true' : undefined}>
+            <span class:list={['as__pick-label', { 'visually-hidden': picker === 'marks' }]}>
+              {it.label}
+              <span class="visually-hidden">, slide {i + 1} of {items.length}</span>
+            </span>
+            <span class="as__track-line" aria-hidden="true"><span class="as__fill"></span></span>
+          </button>
+        ))
+      }
+    </div>
+    <button class="as__btn as__step" type="button" data-as-next aria-label="Next slide">
+      <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M7.5 3.5 14 10l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.2"></path></svg>
+    </button>
+  </div>
+  <p class="visually-hidden" aria-live="polite" aria-atomic="true" data-as-status></p>
+</section>
+
+<script>
+  type State = {
+    i: number;
+    remaining: number;
+    startedAt: number;
+    timer: number | undefined;
+    userPaused: boolean;
+    hover: boolean;
+    focus: boolean;
+    hidden: boolean;
+    offscreen: boolean;
+    running: boolean;
+  };
+
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  function setup(root: HTMLElement) {
+    const track = root.querySelector<HTMLElement>('[data-as-track]')!;
+    const viewport = root.querySelector<HTMLElement>('[data-as-viewport]')!;
+    const slides = Array.from(track.querySelectorAll<HTMLElement>(':scope > [data-slide]'));
+    const picks = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-as-pick]'));
+    const playBtn = root.querySelector<HTMLButtonElement>('[data-as-play]')!;
+    const playLabel = root.querySelector<HTMLElement>('[data-as-play-label]')!;
+    const status = root.querySelector<HTMLElement>('[data-as-status]')!;
+    const interval = Number(root.dataset.interval) || 6000;
+    const n = slides.length;
+    if (n < 2) {
+      root.querySelector<HTMLElement>('[data-as-controls]')!.hidden = true;
+      return;
+    }
+
+    root.classList.add('as--js');
+    slides.forEach((s, k) => {
+      s.setAttribute('role', 'group');
+      s.setAttribute('aria-roledescription', 'slide');
+      const name = picks[k]?.querySelector('.as__pick-label')?.firstChild?.textContent?.trim() ?? '';
+      s.setAttribute('aria-label', `${k + 1} of ${n}${name ? ': ' + name : ''}`);
+    });
+
+    const st: State = {
+      i: 0,
+      remaining: interval,
+      startedAt: 0,
+      timer: undefined,
+      userPaused: reduce.matches, // reduced motion: never starts by itself
+      hover: false,
+      focus: false,
+      hidden: document.hidden,
+      offscreen: true,
+      running: false,
+    };
+
+    const toneOf = (k: number) => slides[k].dataset.tone;
+
+    let toneTimer = 0;
+    function setTone() {
+      window.clearTimeout(toneTimer);
+      const tone = toneOf(st.i);
+      if (tone && root.dataset.tone !== tone) {
+        root.dataset.tone = tone;
+        root.dispatchEvent(new CustomEvent('tonechange', { bubbles: true, detail: tone }));
+      }
+    }
+
+    function paint(prev: number | null, animate: boolean, restartFill = true) {
+      slides.forEach((s, k) => {
+        const next = (st.i + 1) % n;
+        let state = '';
+        if (k === st.i) state = 'active';
+        else if (k === prev && animate) state = 'out';
+        else if (k === next) state = 'next';
+        s.dataset.state = state;
+        s.inert = k !== st.i;
+        if (k === next) s.querySelectorAll('img').forEach((img) => (img.loading = 'eager'));
+      });
+      picks.forEach((p, k) => {
+        if (k === st.i) p.setAttribute('aria-current', 'true');
+        else p.removeAttribute('aria-current');
+      });
+      // The controls take the new colour halfway through the weave.
+      if (!animate) setTone();
+      if (!restartFill) return;
+      // Restart the gold fill on the current indicator.
+      picks.forEach((p) => p.classList.remove('is-timing'));
+      void picks[st.i]?.offsetWidth;
+      picks[st.i]?.classList.add('is-timing');
+    }
+
+    let weaveId = 0;
+    function weave(prev: number) {
+      const id = ++weaveId;
+      const incoming = slides[st.i];
+      const outgoing = slides[prev];
+      viewport.dataset.gap = toneOf(st.i) === 'zari' ? 'ink' : 'zari';
+      incoming.classList.add('weave-in');
+      outgoing.classList.add('weave-out');
+      window.clearTimeout(toneTimer);
+      toneTimer = window.setTimeout(setTone, 380);
+      const done = () => {
+        if (id !== weaveId) return; // a newer change has taken over
+        weaveId++;
+        incoming.classList.remove('weave-in');
+        outgoing.classList.remove('weave-out');
+        paint(null, false, false);
+      };
+      const onEnd = (e: AnimationEvent) => {
+        if (e.target === incoming) { incoming.removeEventListener('animationend', onEnd); done(); }
+      };
+      incoming.addEventListener('animationend', onEnd);
+      window.setTimeout(done, 1600); // in case animationend never comes
+    }
+
+    function go(to: number, manual: boolean) {
+      const prev = st.i;
+      st.i = ((to % n) + n) % n;
+      if (st.i === prev) return;
+      slides.forEach((s) => s.classList.remove('weave-in', 'weave-out'));
+      const animate = !reduce.matches;
+      paint(prev, animate);
+      if (animate) weave(prev);
+      if (manual) status.textContent = `Slide ${st.i + 1} of ${n}: ${slides[st.i].getAttribute('aria-label')?.split(': ')[1] ?? ''}`;
+      // Every change gives the new slide its full time.
+      const wasRunning = st.running;
+      if (wasRunning) stop();
+      st.remaining = interval;
+      if (wasRunning) start();
+    }
+
+    function start() {
+      st.running = true;
+      root.dataset.running = 'true';
+      st.startedAt = performance.now();
+      st.timer = window.setTimeout(() => {
+        st.remaining = interval;
+        go(st.i + 1, false);
+      }, st.remaining);
+    }
+    function stop() {
+      st.running = false;
+      root.dataset.running = 'false';
+      if (st.timer !== undefined) window.clearTimeout(st.timer);
+      st.timer = undefined;
+      st.remaining = Math.max(0, st.remaining - (performance.now() - st.startedAt));
+    }
+    function update() {
+      const should = !st.userPaused && !st.hover && !st.focus && !st.hidden && !st.offscreen;
+      if (should && !st.running) start();
+      else if (!should && st.running) stop();
+      root.dataset.running = String(st.running);
+      root.dataset.paused = String(st.userPaused);
+      playLabel.textContent = st.userPaused ? 'Play' : 'Pause';
+    }
+
+    // Controls
+    playBtn.addEventListener('click', () => {
+      st.userPaused = !st.userPaused;
+      if (!st.userPaused) st.focus = false; // pressing Play means: run now
+      update();
+    });
+    root.querySelector('[data-as-prev]')!.addEventListener('click', () => go(st.i - 1, true));
+    root.querySelector('[data-as-next]')!.addEventListener('click', () => go(st.i + 1, true));
+    picks.forEach((p, k) => p.addEventListener('click', () => go(k, true)));
+
+    root.addEventListener('keydown', (e) => {
+      const t = e.target as HTMLElement;
+      if (t.closest('input, textarea, select')) return;
+      if (e.key === 'ArrowLeft') { go(st.i - 1, true); e.preventDefault(); }
+      else if (e.key === 'ArrowRight') { go(st.i + 1, true); e.preventDefault(); }
+    });
+
+    // Swipe
+    let sx = 0, sy = 0, swiping = false;
+    viewport.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse') return;
+      swiping = true; sx = e.clientX; sy = e.clientY;
+    });
+    viewport.addEventListener('pointerup', (e) => {
+      if (!swiping) return;
+      swiping = false;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.2) go(st.i + (dx < 0 ? 1 : -1), true);
+    });
+    viewport.addEventListener('pointercancel', () => (swiping = false));
+
+    // Automatic pauses
+    root.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { st.hover = true; update(); } });
+    root.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { st.hover = false; update(); } });
+    root.addEventListener('focusin', (e) => {
+      // Only keyboard focus pauses; a mouse click on Play should not.
+      if ((e.target as HTMLElement).matches(':focus-visible')) { st.focus = true; update(); }
+    });
+    root.addEventListener('focusout', (e) => {
+      if (!root.contains(e.relatedTarget as Node)) { st.focus = false; update(); }
+    });
+    document.addEventListener('visibilitychange', () => { st.hidden = document.hidden; update(); });
+    new IntersectionObserver(
+      ([entry]) => {
+        const half = entry.intersectionRatio >= 0.5 || entry.intersectionRect.height >= window.innerHeight * 0.5;
+        st.offscreen = !half;
+        update();
+      },
+      { threshold: [0, 0.25, 0.5, 0.75, 1] },
+    ).observe(root);
+
+    paint(null, false);
+    update();
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-autoslider]').forEach(setup);
+</script>
+
+<style>
+  .as { position: relative; }
+
+  /* ---- Without JavaScript: a scroll-snap row ---------------------------- */
+  .as__viewport { position: relative; }
+  .as__track {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+  }
+  .as__track > :global([data-slide]) { flex: 0 0 100%; scroll-snap-align: start; }
+  .as:not(.as--js) .as__controls { display: none; }
+
+  /* ---- With JavaScript: slides stacked in one cell, so the height never jumps */
+  .as--js .as__viewport { touch-action: pan-y; background: var(--zari); }
+  .as--js .as__viewport[data-gap='ink'] { background: var(--ink); }
+  .as--js .as__track { display: grid; overflow: visible; }
+  .as--js .as__track > :global([data-slide]) { grid-area: 1 / 1; min-width: 0; }
+  .as--js .as__track > :global([data-slide]:not([data-state])),
+  .as--js .as__track > :global([data-slide][data-state='']) { display: none; }
+  .as--js .as__track > :global([data-slide][data-state='next']) { visibility: hidden; }
+  .as--js .as__track > :global([data-slide][data-state='out']) { z-index: 1; }
+  .as--js .as__track > :global([data-slide][data-state='active']) { z-index: 2; }
+
+  /* ---- Controls --------------------------------------------------------- */
+  .as__controls {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--tone-fg, var(--text));
+  }
+  .as__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-width: var(--tap);
+    min-height: var(--tap);
+    padding: 0 0.6rem;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-weight: 650;
+    font-size: var(--fs-small);
+    font-stretch: var(--wdth-label);
+  }
+  .as__btn:hover { box-shadow: inset 0 -3px 0 var(--tone-thread, var(--zari)); }
+  .as__play { padding-inline: 0.5rem 0.75rem; min-width: 5.5rem; justify-content: flex-start; }
+  .as__icon-play { display: none; }
+  .as[data-paused='true'] .as__icon-play { display: block; }
+  .as[data-paused='true'] .as__icon-pause { display: none; }
+
+  .as__picker { display: flex; flex: 1; min-width: 0; }
+  .as__pick {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 0.4rem;
+    min-height: var(--tap);
+    min-width: var(--tap);
+    padding: 0.4rem 0.25rem 0.5rem;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+  }
+  .as--names .as__pick { flex: 1 1 0; }
+  .as--marks .as__pick { width: 2.75rem; align-items: center; justify-content: center; }
+  .as__pick-label {
+    font-size: var(--fs-small);
+    font-stretch: var(--wdth-label);
+    font-weight: 600;
+    line-height: 1.15;
+    opacity: 0.8;
+  }
+  .as__pick[aria-current='true'] .as__pick-label,
+  .as__pick:hover .as__pick-label { opacity: 1; }
+
+  /* The thread under each indicator; the current one fills with gold. */
+  .as__track-line {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 4px;
+    background: var(--tone-line, rgba(255, 255, 255, 0.3));
+    overflow: hidden;
+  }
+  .as--marks .as__track-line { width: 1.75rem; transform: skewX(-14deg); }
+  .as__fill {
+    position: absolute;
+    inset: 0;
+    background: var(--tone-thread, var(--zari));
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+  .as__pick[aria-current='true'] .as__fill { transform: scaleX(1); }
+  .as__pick.is-timing .as__fill { animation: as-fill var(--as-interval) linear both; }
+  .as[data-running='false'] .as__pick.is-timing .as__fill { animation-play-state: paused; }
+  .as[data-paused='true'] .as__pick.is-timing .as__fill { animation: none; transform: scaleX(1); }
+  .as__pick:hover .as__track-line { background: var(--tone-fg); }
+  /* The current indicator is marked even while its fill is paused. */
+  .as__pick[aria-current='true'] .as__track-line { background: color-mix(in srgb, var(--tone-fg) 50%, transparent); }
+  .as--marks .as__pick[aria-current='true'] .as__track-line { width: 2.5rem; }
+  @keyframes as-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .as__pick.is-timing .as__fill { animation: none; transform: scaleX(1); }
+  }
+</style>

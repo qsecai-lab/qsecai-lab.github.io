@@ -1,0 +1,171 @@
+/* ==========================================================================
+   DESIGN TOKENS: the one place for colour, type, space and shape.
+
+   The idea: the site is woven lattice. Whole sections are flat silk colours,
+   the unit of shape is a slanted cell (a parallelogram at --slant), and zari
+   gold is the thread that marks whatever is active.
+
+   Rules
+   - White text on every silk colour except zari. Ink text on zari.
+   - Zari is never text on the pale ground, and never small text on cobalt,
+     rani or leaf.
+   - Corners are sharp. No shadows. Text is never slanted.
+   ========================================================================== */
+
+:root {
+  /* ---- Silk ------------------------------------------------------------ */
+  --ink: #01153a;
+  --cobalt: #0b4fb3;
+  --violet: #4a1fb0;
+  --rani: #a3124f;
+  --peacock: #00566e;
+  --leaf: #0b6b5e;
+  --brick: #8e2a12;
+  --zari: #f2b632;
+  --ground: #f3f1fa;
+  --white: #ffffff;
+
+  /* Lines and quiet text on the pale ground (all pass 4.5:1 where used as text) */
+  --ink-70: #3a4560;      /* secondary text on ground: 8.5:1 */
+  --ink-55: #545d76;      /* muted text on ground: 5.9:1 */
+  --ink-line: #cfcbe0;    /* hairlines on ground */
+  --ground-2: #e8e4f4;    /* a slightly deeper ground for wells */
+
+  /* ---- Semantic, light theme --------------------------------------------- */
+  color-scheme: light;
+  --bg: var(--ground);
+  --surface: var(--ground);
+  --surface-2: var(--ground-2);
+  --text: var(--ink);
+  --text-2: var(--ink-70);
+  --muted: var(--ink-55);
+  --line: var(--ink-line);
+  --line-strong: #b5b0cc;
+  --link: var(--cobalt);
+  --link-hover: var(--ink);
+  --focus: var(--ink);          /* focus on ground: ink ring with a gold core */
+  --thread: var(--zari);        /* the active thread */
+
+  /* ---- Type ------------------------------------------------------------ */
+  --font-sans: 'Anek Latin Variable', 'Anek Latin', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+    Arial, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  /* Width axis: the tool. Wide for display, normal for reading, condensed for labels. */
+  --wdth-display: 118%;
+  --wdth-text: 100%;
+  --wdth-label: 78%;
+
+  --fs-display: clamp(3rem, 9vw, 9rem);
+  --fs-hero: clamp(2.75rem, min(7.4vw, 10.5vh), 8.25rem);
+  --fs-h1: clamp(2.5rem, 5.4vw, 4.75rem);
+  --fs-h2: clamp(2rem, 4.2vw, 3.5rem);
+  --fs-h3: clamp(1.3rem, 1.8vw, 1.6rem);
+  --fs-lead: clamp(1.2rem, 1.6vw, 1.45rem);
+  --fs-body: 1.125rem;    /* 18 px */
+  --fs-small: 1rem;       /* 16 px */
+  --fs-xs: 0.875rem;      /* 14 px: the smallest text on the site */
+  --lh-tight: 0.92;
+  --lh-head: 1.05;
+  --lh-body: 1.6;
+  --measure: 66ch;
+
+  /* ---- Shape: the slanted cell ------------------------------------------ */
+  --slant: 14deg;
+  --slant-tan: 0.2493;    /* tan(14deg): horizontal offset per unit of height */
+  --thread-w: 4px;
+
+  /* ---- Space ------------------------------------------------------------ */
+  --rail-w: 76px;         /* desktop rail */
+  --bar-h: 60px;          /* top bar below 1100 px */
+  --container: 1240px;
+  --gutter: clamp(1.25rem, 4vw, 3rem);
+  --section-y: clamp(4.5rem, 9vw, 8rem);
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4.5rem;
+  --tap: 44px;
+
+  /* Motion: one transition for the whole site (the weave). */
+  --weave-dur: 760ms;
+  --ease: cubic-bezier(0.3, 0.6, 0.2, 1);
+  --dur: 160ms;
+
+  /* ---- Legacy names, kept so inner pages render until they are redrawn ---- */
+  --radius-sm: 0;
+  --radius: 0;
+  --radius-lg: 0;
+  --radius-pill: 0;
+  --shadow-sm: none;
+  --shadow: none;
+  --shadow-lg: none;
+  --header-h: var(--bar-h);
+  --navy: var(--ink);
+  --blue: var(--cobalt);
+  --gold: var(--zari);
+  --band: var(--ink);
+  --on-navy: #ffffff;
+  --on-navy-2: #d9def0;
+  --on-navy-muted: #b9c1dc;
+  --on-navy-line: rgba(255, 255, 255, 0.2);
+  --bg-soft: var(--ground-2);
+  --bg-tint: var(--ground);
+  --chip-bg: transparent;
+  --chip-line: var(--line-strong);
+  --chip-text: var(--text-2);
+  --btn-bg: var(--ink);
+  --btn-bg-hover: var(--cobalt);
+  --btn-text: #ffffff;
+  --theme-blue-ink: var(--cobalt);
+  --theme-blue-soft: #e2e9f8;
+  --theme-azure-ink: var(--peacock);
+  --theme-azure-soft: #dfecef;
+  --theme-violet-ink: var(--violet);
+  --theme-violet-soft: #e9e3f8;
+  --theme-gold-ink: var(--brick);
+  --theme-gold-soft: #f6ead0;
+}
+
+/* ---- Dark theme: ink is the ground; section colours stay as they are ---- */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: var(--ink);
+  --surface: var(--ink);
+  --surface-2: #0a2250;
+  --text: #f3f1fa;
+  --text-2: #cfd5ea;
+  --muted: #aab3d0;
+  --line: #233a6b;
+  --line-strong: #34508a;
+  --link: #9cc0ff;
+  --link-hover: #ffffff;
+  --focus: var(--zari);
+  --bg-soft: #0a2250;
+  --theme-blue-ink: #9cc0ff;
+  --theme-blue-soft: #0d2a5c;
+  --theme-azure-ink: #7fd3e6;
+  --theme-azure-soft: #06304a;
+  --theme-violet-ink: #c7b4ff;
+  --theme-violet-soft: #221a55;
+  --theme-gold-ink: var(--zari);
+  --theme-gold-soft: #2a2414;
+}
+
+/* ---- Tones: a section declares its silk with data-tone ------------------
+   Each tone sets the ground, the text and the thread for everything inside. */
+[data-tone] { background: var(--tone-bg); color: var(--tone-fg); }
+[data-tone='ink']     { --tone-bg: var(--ink);     --tone-fg: #fff; --tone-fg-2: #cdd4ec; --tone-thread: var(--zari); --tone-line: rgba(255,255,255,.22); }
+[data-tone='cobalt']  { --tone-bg: var(--cobalt);  --tone-fg: #fff; --tone-fg-2: #e6ecfb; --tone-thread: var(--zari); --tone-line: rgba(255,255,255,.3); }
+[data-tone='violet']  { --tone-bg: var(--violet);  --tone-fg: #fff; --tone-fg-2: #e7e0fb; --tone-thread: var(--zari); --tone-line: rgba(255,255,255,.3); }
+[data-tone='rani']    { --tone-bg: var(--rani);    --tone-fg: #fff; --tone-fg-2: #fbe3ec; --tone-thread: var(--zari); --tone-line: rgba(255,255,255,.3); }
+[data-tone='peacock'] { --tone-bg: var(--peacock); --tone-fg: #fff; --tone-fg-2: #dff0f4; --tone-thread: var(--zari); --tone-line: rgba(255,255,255,.3); }
+[data-tone='leaf']    { --tone-bg: var(--leaf);    --tone-fg: #fff; --tone-fg-2: #dff2ee; --tone-thread: var(--zari); --tone-line: rgba(255,255,255,.3); }
+[data-tone='brick']   { --tone-bg: var(--brick);   --tone-fg: #fff; --tone-fg-2: #f8e3dc; --tone-thread: var(--zari); --tone-line: rgba(255,255,255,.3); }
+[data-tone='zari']    { --tone-bg: var(--zari);    --tone-fg: var(--ink); --tone-fg-2: #2a2a3a; --tone-thread: var(--ink); --tone-line: rgba(1,21,58,.3); }
+[data-tone='ground']  { --tone-bg: var(--bg);      --tone-fg: var(--text); --tone-fg-2: var(--text-2); --tone-thread: var(--ink); --tone-line: var(--line); }
+:root[data-theme='dark'] [data-tone='ground'] { --tone-thread: var(--zari); }

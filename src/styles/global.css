@@ -1,0 +1,405 @@
+/* Base styles. Colours, type and shape come from tokens.css. */
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-padding-top: calc(var(--bar-h) + 1rem);
+}
+@media (min-width: 1100px) { html { scroll-padding-top: 1.5rem; } }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--fs-body);
+  font-stretch: var(--wdth-text);
+  line-height: var(--lh-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+}
+
+[hidden] { display: none !important; }
+
+img, svg, video, canvas { display: block; max-width: 100%; }
+img, video { height: auto; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+
+h1, h2, h3, h4 {
+  margin: 0;
+  font-weight: 700;
+  font-stretch: var(--wdth-display);
+  line-height: var(--lh-head);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+h1 { font-size: var(--fs-h1); line-height: 0.98; letter-spacing: -0.03em; }
+h2 { font-size: var(--fs-h2); line-height: 1; letter-spacing: -0.028em; }
+h3 { font-size: var(--fs-h3); font-weight: 650; font-stretch: 108%; letter-spacing: -0.01em; }
+p { margin: 0 0 1em; text-wrap: pretty; }
+p:last-child { margin-bottom: 0; }
+
+a { color: var(--link); text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+a:hover { color: var(--link-hover); text-decoration-thickness: 2px; }
+[data-tone]:not([data-tone='ground']) a:not(.btn) { color: inherit; }
+
+code, kbd, pre, .mono { font-family: var(--font-mono); font-size: 0.86em; font-stretch: normal; }
+
+/* Focus: a two-colour ring that reads on every silk and on the ground. */
+:focus-visible {
+  outline: 3px solid var(--zari);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--ink);
+}
+[data-tone='zari'] :focus-visible { outline-color: var(--ink); box-shadow: 0 0 0 5px #fff; }
+
+::selection { background: var(--zari); color: var(--ink); }
+
+/* ---- Condensed labels (data, metadata, small captions) --------------- */
+.label {
+  font-size: var(--fs-xs);
+  font-stretch: var(--wdth-label);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+}
+.eyebrow {
+  display: inline-block;
+  margin: 0 0 var(--space-3);
+  font-size: var(--fs-small);
+  font-stretch: var(--wdth-label);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: inherit;
+}
+
+/* ---- Layout ------------------------------------------------------------ */
+.container {
+  width: 100%;
+  max-width: calc(var(--container) + var(--gutter) * 2);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+.section { padding-block: var(--section-y); }
+.section--tight { padding-block: calc(var(--section-y) * 0.6); }
+.section--soft { background: var(--bg-soft); }
+.band { background: var(--ink); color: #fff; }
+.band h1, .band h2, .band h3 { color: #fff; }
+.band a:not(.btn) { color: #fff; }
+.measure { max-width: var(--measure); }
+
+.section-head { display: grid; gap: var(--space-4); justify-items: start; margin-bottom: var(--space-7); }
+.section-head p:not(.eyebrow) { color: var(--text-2); font-size: var(--fs-lead); max-width: 60ch; margin: 0; }
+.section-head > div { display: grid; gap: var(--space-4); justify-items: start; }
+.band .section-head p:not(.eyebrow) { color: var(--on-navy-2); }
+.section-head--row { grid-template-columns: 1fr auto; align-items: end; }
+@media (max-width: 767px) { .section-head--row { grid-template-columns: 1fr; } }
+
+.page-head { padding-block: clamp(3rem, 7vw, 5rem) clamp(2rem, 4vw, 3rem); background: var(--ink); color: #fff; }
+.page-head h1 { color: #fff; }
+.page-head p.lead { font-size: var(--fs-lead); color: #d9def0; max-width: 62ch; margin-top: var(--space-4); }
+.page-head a { color: #fff; }
+/* A header with an illustration behind it (PageHeadArt). The picture covers
+   the header, which keeps its height; a gradient of the ink ground keeps the
+   words readable on the left and lets the picture show on the right. */
+.page-head--art { position: relative; overflow: hidden; isolation: isolate; }
+.page-head--art .page-head__art {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.page-head--art::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--ink) 94%, transparent) 0%,
+    color-mix(in srgb, var(--ink) 86%, transparent) 38%,
+    color-mix(in srgb, var(--ink) 55%, transparent) 70%,
+    color-mix(in srgb, var(--ink) 35%, transparent) 100%
+  );
+}
+@media (max-width: 767px) {
+  .page-head--art::before {
+    background: linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--ink) 90%, transparent) 0%,
+      color-mix(in srgb, var(--ink) 80%, transparent) 100%
+    );
+  }
+}
+
+/* ---- Links that act as buttons: flat, sharp, with a thread on hover ---- */
+.btn {
+  --_bg: var(--ink);
+  --_fg: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  min-height: var(--tap);
+  padding: 0.55rem 1.2rem;
+  border: 2px solid var(--_bg);
+  background: var(--_bg);
+  color: var(--_fg);
+  font-weight: 650;
+  font-size: 1rem;
+  font-stretch: 92%;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+.btn:hover { --_bg: var(--cobalt); color: var(--_fg); text-decoration: none; }
+:root[data-theme='dark'] .btn { --_bg: #f3f1fa; --_fg: var(--ink); }
+:root[data-theme='dark'] .btn:hover { --_bg: var(--zari); }
+.btn--outline { background: transparent; color: var(--text); border-color: currentColor; }
+.btn--outline:hover { background: transparent; color: var(--text); box-shadow: inset 0 -4px 0 var(--zari); }
+:root[data-theme='dark'] .btn--outline { background: transparent; color: var(--text); }
+.btn--white, .btn--ghost-light { background: transparent; color: #fff; border-color: #fff; }
+.btn--white:hover, .btn--ghost-light:hover { background: transparent; color: #fff; box-shadow: inset 0 -4px 0 var(--zari); }
+.btn--sm { min-height: 36px; padding: 0.3rem 0.8rem; font-size: var(--fs-small); }
+.btn svg { width: 1.05em; height: 1.05em; flex: none; }
+
+/* Plain text link with a thread underline (the default call to action). */
+.thread-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  min-height: var(--tap);
+  color: inherit;
+  font-weight: 650;
+  text-decoration: none;
+  background: linear-gradient(var(--tone-thread, var(--zari)), var(--tone-thread, var(--zari))) 0 calc(100% - 6px) / 100% 3px no-repeat;
+}
+.thread-link:hover { color: inherit; background-size: 100% 6px; }
+.thread-link span[aria-hidden] { transition: transform var(--dur) var(--ease); }
+.thread-link:hover span[aria-hidden] { transform: translateX(4px); }
+
+.tool-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35em;
+  min-height: 36px;
+  min-width: 44px;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.tool-btn:hover { border-color: var(--text); color: var(--text); box-shadow: inset 0 -3px 0 var(--zari); text-decoration: none; }
+.tool-btn[aria-expanded='true'] { border-color: var(--text); box-shadow: inset 0 -3px 0 var(--zari); }
+
+.hit { position: relative; }
+.hit::after { content: ''; position: absolute; inset: -4px; min-height: 44px; min-width: 44px; }
+
+/* ---- Tags: condensed text, no pills ----------------------------------- */
+.chip-list { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0; padding: 0; list-style: none; }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: var(--fs-small);
+  font-stretch: var(--wdth-label);
+  font-weight: 550;
+  line-height: 1.4;
+}
+.chip::before { content: ''; width: 0.55em; height: 0.8em; margin-right: 0.45em; background: currentColor; opacity: 0.55; clip-path: polygon(25% 0, 100% 0, 75% 100%, 0 100%); }
+a.chip { text-decoration: none; }
+a.chip:hover { text-decoration: underline; }
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.15rem 0.55rem;
+  background: var(--ink);
+  color: #fff;
+  font-size: var(--fs-xs);
+  font-stretch: var(--wdth-label);
+  font-weight: 650;
+  line-height: 1.4;
+}
+:root[data-theme='dark'] .badge { background: #f3f1fa; color: var(--ink); }
+.badge--ongoing::before { content: ''; width: 0.5em; height: 0.7em; background: var(--zari); clip-path: polygon(25% 0, 100% 0, 75% 100%, 0 100%); }
+
+.card { position: relative; background: transparent; border-top: 2px solid currentColor; }
+
+/* ==========================================================================
+   THE SLANTED CELL
+   A parallelogram at --slant. The cell is a size container, so its inner
+   clip can use the cell's own height (cqh) and the angle stays fixed at any
+   size. Variants: .cell--bleed-r and .cell--bleed-l drop the slant on the
+   side that runs off the screen.
+   ========================================================================== */
+.cell {
+  position: relative;
+  container-type: size;
+  overflow: hidden;
+}
+.cell__clip {
+  position: absolute;
+  inset: 0;
+  --s: calc(100cqh * var(--slant-tan));
+  clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
+}
+.cell--bleed-r .cell__clip { clip-path: polygon(var(--s) 0, 100% 0, 100% 100%, 0 100%); }
+.cell--bleed-l .cell__clip { clip-path: polygon(0 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%); }
+.cell__clip > img,
+.cell__clip > picture,
+.cell__clip > picture > img,
+.cell__clip > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+/* A small slanted mark, for progress and bullets. */
+.mark {
+  display: inline-block;
+  width: 0.7em;
+  height: 1em;
+  background: currentColor;
+  clip-path: polygon(25% 0, 100% 0, 75% 100%, 0 100%);
+}
+
+/* ==========================================================================
+   THE WEAVE: the site's one transition.
+   A gold thread crosses at the slant, and the new picture is revealed behind
+   it cell by cell: six rows, each a slanted wipe, each a little later than
+   the one above. The old picture is masked away just ahead of the new one,
+   so the gap between them shows the gold ground: that is the thread.
+   ========================================================================== */
+@property --w0 { syntax: '<percentage>'; inherits: false; initial-value: 200%; }
+@property --w1 { syntax: '<percentage>'; inherits: false; initial-value: 200%; }
+@property --w2 { syntax: '<percentage>'; inherits: false; initial-value: 200%; }
+@property --w3 { syntax: '<percentage>'; inherits: false; initial-value: 200%; }
+@property --w4 { syntax: '<percentage>'; inherits: false; initial-value: 200%; }
+@property --w5 { syntax: '<percentage>'; inherits: false; initial-value: 200%; }
+
+@keyframes weave {
+  from { --w0: -12%; --w1: -24%; --w2: -36%; --w3: -48%; --w4: -60%; --w5: -72%; }
+  to   { --w0: 172%; --w1: 160%; --w2: 148%; --w3: 136%; --w4: 124%; --w5: 112%; }
+}
+
+.weave-in,
+.weave-out {
+  --g: 5px; /* thread width */
+  mask-size: 100% calc(100% / 6 + 1px);
+  mask-repeat: no-repeat;
+  mask-position: 0 0, 0 20%, 0 40%, 0 60%, 0 80%, 0 100%;
+  animation: weave var(--weave-dur) cubic-bezier(0.45, 0.05, 0.4, 1) both;
+}
+.weave-in {
+  mask-image:
+    linear-gradient(104deg, #000 var(--w0), #0000 var(--w0)),
+    linear-gradient(104deg, #000 var(--w1), #0000 var(--w1)),
+    linear-gradient(104deg, #000 var(--w2), #0000 var(--w2)),
+    linear-gradient(104deg, #000 var(--w3), #0000 var(--w3)),
+    linear-gradient(104deg, #000 var(--w4), #0000 var(--w4)),
+    linear-gradient(104deg, #000 var(--w5), #0000 var(--w5));
+}
+.weave-out {
+  mask-image:
+    linear-gradient(104deg, #0000 calc(var(--w0) + var(--g)), #000 calc(var(--w0) + var(--g))),
+    linear-gradient(104deg, #0000 calc(var(--w1) + var(--g)), #000 calc(var(--w1) + var(--g))),
+    linear-gradient(104deg, #0000 calc(var(--w2) + var(--g)), #000 calc(var(--w2) + var(--g))),
+    linear-gradient(104deg, #0000 calc(var(--w3) + var(--g)), #000 calc(var(--w3) + var(--g))),
+    linear-gradient(104deg, #0000 calc(var(--w4) + var(--g)), #000 calc(var(--w4) + var(--g))),
+    linear-gradient(104deg, #0000 calc(var(--w5) + var(--g)), #000 calc(var(--w5) + var(--g)));
+}
+
+/* Page changes use the same weave, through cross-document view transitions
+   (browsers without them simply load the page). */
+@view-transition { navigation: auto; }
+::view-transition { background: var(--zari); }
+::view-transition-old(root),
+::view-transition-new(root) {
+  --g: 6px;
+  mix-blend-mode: normal;
+  mask-size: 100% calc(100% / 6 + 1px);
+  mask-repeat: no-repeat;
+  mask-position: 0 0, 0 20%, 0 40%, 0 60%, 0 80%, 0 100%;
+  animation: weave var(--weave-dur) cubic-bezier(0.45, 0.05, 0.4, 1) both;
+}
+::view-transition-new(root) {
+  mask-image:
+    linear-gradient(104deg, #000 var(--w0), #0000 var(--w0)),
+    linear-gradient(104deg, #000 var(--w1), #0000 var(--w1)),
+    linear-gradient(104deg, #000 var(--w2), #0000 var(--w2)),
+    linear-gradient(104deg, #000 var(--w3), #0000 var(--w3)),
+    linear-gradient(104deg, #000 var(--w4), #0000 var(--w4)),
+    linear-gradient(104deg, #000 var(--w5), #0000 var(--w5));
+}
+::view-transition-old(root) {
+  mask-image:
+    linear-gradient(104deg, #0000 calc(var(--w0) + var(--g)), #000 calc(var(--w0) + var(--g))),
+    linear-gradient(104deg, #0000 calc(var(--w1) + var(--g)), #000 calc(var(--w1) + var(--g))),
+    linear-gradient(104deg, #0000 calc(var(--w2) + var(--g)), #000 calc(var(--w2) + var(--g))),
+    linear-gradient(104deg, #0000 calc(var(--w3) + var(--g)), #000 calc(var(--w3) + var(--g))),
+    linear-gradient(104deg, #0000 calc(var(--w4) + var(--g)), #000 calc(var(--w4) + var(--g))),
+    linear-gradient(104deg, #0000 calc(var(--w5) + var(--g)), #000 calc(var(--w5) + var(--g)));
+}
+
+/* ---- Utilities ---------------------------------------------------------- */
+.visually-hidden {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0);
+  white-space: nowrap; border: 0;
+}
+.skip-link {
+  position: absolute;
+  left: 1rem; top: -100px;
+  z-index: 100;
+  padding: 0.75rem 1.1rem;
+  background: var(--zari);
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+.skip-link:focus { top: 0.75rem; color: var(--ink); }
+.muted { color: var(--muted); }
+.stack > * + * { margin-top: var(--space-4); }
+.arrow-link { font-weight: 650; text-decoration: none; display: inline-flex; align-items: center; gap: 0.35em; min-height: var(--tap); }
+.arrow-link:hover { text-decoration: underline; }
+.lab-head { font-weight: 700; color: inherit; }
+
+.prose { max-width: var(--measure); }
+.prose h2 { font-size: clamp(1.6rem, 2.6vw, 2.1rem); margin: 2.5rem 0 1rem; }
+.prose h3 { margin: 2rem 0 0.75rem; }
+.prose ul { padding-left: 1.2em; }
+.prose li + li { margin-top: 0.4em; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}

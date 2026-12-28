@@ -1,0 +1,230 @@
+---
+import type { GetStaticPaths } from 'astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PubItem from '../../components/PubItem.astro';
+import ProjectCard from '../../components/ProjectCard.astro';
+import SlantCell from '../../components/SlantCell.astro';
+import AutoSlider from '../../components/AutoSlider.astro';
+import { networkSlides } from '../../data/research';
+import { themeTone } from '../../lib/art';
+import { getThemes, getThemeNames, getProjects } from '../../lib/data';
+import { getPublications, uniqueKeys } from '../../lib/publications';
+import { url } from '../../lib/url';
+
+export const getStaticPaths = (async () => {
+  const themes = await getThemes();
+  return themes.map((t) => ({ params: { theme: t.id }, props: { theme: t } }));
+}) satisfies GetStaticPaths;
+
+const { theme } = Astro.props;
+const t = theme.data;
+const allPubs = await getPublications();
+const bibKeys = uniqueKeys(allPubs);
+// The theme's key paper first, then the rest newest first.
+const pubs = allPubs
+  .filter((p) => p.data.themes.includes(theme.id as never))
+  .sort((a, b) => Number(b.id === t.relatedPaper.id) - Number(a.id === t.relatedPaper.id));
+const projects = (await getProjects()).filter((p) => p.data.themes.includes(theme.id as never));
+const themeNames = await getThemeNames();
+const others = (await getThemes()).filter((x) => x.id !== theme.id);
+---
+
+<BaseLayout title={t.title} description={`${t.title}: ${t.summary}`}>
+  <section class:list={['page-head', 'theme-head', `theme-head--${t.color}`]}>
+    <div class:list={['container', { 'theme-head__grid': t.art }]}>
+      <div>
+        <p class="eyebrow"><a href={url('/research/')}>Research</a> · Theme {String(t.order).padStart(2, '0')}</p>
+        <h1>{t.title}</h1>
+        <p class="lead">{t.summary}</p>
+        <ul class="chip-list topics" aria-label="Topics">
+          {t.topics.map((x) => <li class="chip">{x}</li>)}
+        </ul>
+      </div>
+      {
+        t.art && (
+          <SlantCell
+            class="theme-head__art"
+            art={t.art}
+            alt={t.artAlt ?? ''}
+            tone={themeTone[t.color]}
+            bleed="right"
+            sizes="(min-width: 900px) 30rem, 100vw"
+            widths={[360, 600, 800, 1200]}
+            loading="eager"
+          />
+        )
+      }
+    </div>
+  </section>
+
+  {
+    theme.id === '5g6g' && (
+      <AutoSlider
+        name="network"
+        label="How the network works"
+        items={networkSlides.map((n) => ({ label: n.title, tone: 'ink' }))}
+        picker="names"
+        tone="ink"
+        class="net"
+      >
+        <header class="net__head container" slot="head">
+          <h2 class="net__title">How the network works</h2>
+          <p class="net__note">The networks our protocols protect. Images are illustrations.</p>
+        </header>
+        {networkSlides.map((n, k) => (
+          <article class="net__slide" data-slide data-tone="ink">
+            <SlantCell
+              class="net__art"
+              art={n.art}
+              alt={n.alt}
+              tone="ink"
+              accent="cobalt"
+              bleed="left"
+              sizes="(min-width: 900px) 64vw, 100vw"
+              widths={[480, 800, 1200, 1600, 2000]}
+              loading={k === 0 ? 'eager' : 'lazy'}
+            />
+            <div class="net__copy">
+              <h3 class="net__name">{n.title}</h3>
+              <p class="net__caption">{n.caption}</p>
+            </div>
+          </article>
+        ))}
+      </AutoSlider>
+    )
+  }
+
+  {
+    projects.length > 0 && (
+      <section class="section section--tight section--soft" aria-labelledby="projects-title">
+        <div class="container">
+          <h2 id="projects-title" class="sub-title">Related projects</h2>
+          <ul class="grid-2">
+            {projects.map((p) => (
+              <li>
+                <ProjectCard project={p} themeNames={themeNames} tone="light" />
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    )
+  }
+
+  <section class="section section--tight" aria-labelledby="papers-title">
+    <div class="container">
+      <h2 id="papers-title" class="sub-title">
+        Related papers <span class="muted count">{pubs.length}</span>
+      </h2>
+      <ul class="pub-list">
+        {pubs.map((p) => <PubItem pub={p} bibKeys={bibKeys} badge={p.id === t.relatedPaper.id ? 'Key paper for this theme' : undefined} />)}
+      </ul>
+      <p class="more">
+        <a class="arrow-link" href={url(`/publications/?theme=${theme.id}`)}>Filter these in the full list <span aria-hidden="true">→</span></a>
+      </p>
+    </div>
+  </section>
+
+  <section class="section section--tight section--soft" aria-labelledby="other-title">
+    <div class="container">
+      <h2 id="other-title" class="sub-title">Other themes</h2>
+      <ul class="others">
+        {
+          others.map((o) => (
+            <li>
+              <a href={url(`/research/${o.id}/`)}>
+                <span class="muted">{String(o.data.order).padStart(2, '0')}</span> {o.data.title}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .theme-head { position: relative; }
+  .theme-head::before { content: ''; position: absolute; inset: 0 0 auto; height: 6px; background: var(--theme-blue-edge); }
+  .theme-head--azure::before { background: var(--theme-azure-edge); }
+  .theme-head--violet::before { background: var(--theme-violet-edge); }
+  .theme-head--gold::before { background: var(--theme-gold-edge); }
+  .theme-head .eyebrow a { color: inherit; }
+  /* The theme's illustration runs off the right edge, slanted on the left only. */
+  .theme-head__grid {
+    display: flex;
+    align-items: center;
+    /* Tall enough that the upright picture keeps roughly its 4:5 shape. */
+    min-height: calc(min(34vw, 30rem) * 1.15);
+    padding-right: calc(min(34%, 30rem) + var(--gutter));
+  }
+  .theme-head :global(.theme-head__art) {
+    position: absolute;
+    top: clamp(1.5rem, 4vw, 3rem);
+    bottom: clamp(1.5rem, 4vw, 3rem);
+    right: 0;
+    width: min(34%, 30rem);
+  }
+  @media (max-width: 899px) {
+    .theme-head__grid { display: block; min-height: 0; padding-right: var(--gutter); }
+    .theme-head :global(.theme-head__art) {
+      position: relative;
+      inset: auto;
+      width: auto;
+      aspect-ratio: 4 / 5;
+      max-height: 30rem;
+      margin: var(--space-6) calc(-1 * var(--gutter)) 0 0;
+    }
+  }
+
+  /* ---- "How the network works" (5G/6G theme only) ----------------------- */
+  :global(.net) { padding-block: clamp(2.5rem, 6vw, 4.5rem) clamp(1.5rem, 3vw, 2.5rem); }
+  .net__head { margin-bottom: clamp(1.25rem, 3vw, 2rem); }
+  .net__title { font-size: clamp(1.5rem, 2.6vw, 2.25rem); font-stretch: 112%; line-height: 1.05; color: inherit; }
+  .net__note { margin: 0.4rem 0 0; font-size: var(--fs-xs); font-stretch: var(--wdth-label); font-weight: 550; color: var(--tone-fg-2); }
+  .net__slide {
+    display: grid;
+    grid-template-columns: 64% minmax(0, 1fr);
+    align-items: center;
+    background: var(--tone-bg);
+    color: var(--tone-fg);
+  }
+  :global(.net) :global(.net__art) { aspect-ratio: 16 / 9; }
+  .net__copy { padding: var(--space-5) var(--gutter); }
+  .net__name { font-size: clamp(1.75rem, 3.4vw, 3.25rem); font-weight: 700; font-stretch: 108%; line-height: 0.98; letter-spacing: -0.02em; color: inherit; }
+  .net__caption { max-width: 34ch; margin: var(--space-4) 0 0; font-size: var(--fs-lead); line-height: 1.4; color: var(--tone-fg); }
+  :global(.net) :global(.as__controls) { padding: var(--space-4) var(--gutter) 0; }
+  @media (max-width: 899px) {
+    .net__slide { grid-template-columns: minmax(0, 1fr); }
+    :global(.net) :global(.net__art) { margin-right: var(--gutter); }
+    .net__copy { padding-block: var(--space-4) 0; }
+    .net__caption { font-size: 1.0625rem; }
+    :global(.net) :global(.as__picker) { order: 5; flex: 1 0 100%; }
+  }
+  @media (max-width: 599px) {
+    :global(.net) :global(.as__controls) { flex-wrap: wrap; }
+    :global(.net) :global(.as__pick-label) { font-size: var(--fs-xs); }
+  }
+  .topics { margin-top: var(--space-5); }
+  .sub-title { font-size: clamp(1.375rem, 2.2vw, 1.75rem); margin-bottom: var(--space-4); }
+  .count { font-weight: 500; font-size: 0.7em; }
+  .pub-list { margin: 0; padding: 0; list-style: none; border-bottom: 1px solid var(--line-strong); }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); margin: 0; padding: 0; list-style: none; }
+  @media (max-width: 767px) { .grid-2 { grid-template-columns: 1fr; } }
+  .more { margin-top: var(--space-4); }
+  .others { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
+  .others a {
+    display: flex;
+    gap: 0.6rem;
+    height: 100%;
+    padding: var(--space-4) var(--space-5);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    font-weight: 650;
+    text-decoration: none;
+  }
+  .others a:hover { border-color: var(--link); color: var(--link); }
+  @media (max-width: 767px) { .others { grid-template-columns: 1fr; } }
+</style>

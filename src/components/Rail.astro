@@ -1,0 +1,304 @@
+---
+// Site navigation.
+// 1100 px and up: a slim vertical rail on the left edge, like the finished
+// edge of a cloth: emblem, page links, theme toggle, Join. Its colour follows
+// the section beside it.
+// Below 1100 px: a slim top bar with the emblem and a Menu button that opens a
+// full-screen panel in one flat colour. Without JavaScript the links show in
+// the bar instead.
+import { Picture } from 'astro:assets';
+import emblem from '../assets/brand/emblem.png';
+import ThemeToggle from './ThemeToggle.astro';
+import { nav } from '../data/site';
+import { url, isCurrent } from '../lib/url';
+
+interface Props {
+  tone?: string;
+}
+const { tone = 'ink' } = Astro.props;
+const path = Astro.url.pathname;
+---
+
+<header class="rail" data-tone={tone} data-rail>
+  <a class="rail__brand" href={url('/')} aria-label="QSecAI home">
+    <Picture
+      src={emblem}
+      widths={[40, 80]}
+      sizes="40px"
+      formats={['avif', 'webp']}
+      fallbackFormat="webp"
+      alt=""
+      width={40}
+      height={Math.round((40 * emblem.height) / emblem.width)}
+      loading="eager"
+      decoding="async"
+    />
+    <span class="rail__word" aria-hidden="true">QSecAI</span>
+  </a>
+
+  <nav class="rail__nav" aria-label="Main">
+    <ul>
+      {
+        nav.map((item) => (
+          <li>
+            <a href={url(item.href)} aria-current={isCurrent(item.href, path) ? 'page' : undefined}>
+              <span>{item.label}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </nav>
+
+  <div class="rail__end">
+    <ThemeToggle />
+    <a class="rail__join" href={url('/join/')} aria-current={isCurrent('/join/', path) ? 'page' : undefined}><span>Join</span></a>
+    <button class="rail__menu" type="button" aria-haspopup="dialog" aria-controls="menu-panel" aria-expanded="false" data-menu-open>
+      Menu
+    </button>
+  </div>
+</header>
+
+<dialog id="menu-panel" class="menu" aria-label="Menu" data-tone="cobalt">
+  <div class="menu__top">
+    <a class="rail__brand" href={url('/')} aria-label="QSecAI home">
+      <span class="rail__word">QSecAI</span>
+    </a>
+    <button class="rail__menu" type="button" data-menu-close>Close</button>
+  </div>
+  <nav aria-label="Main (menu)">
+    <ul>
+      {
+        nav.map((item) => (
+          <li>
+            <a href={url(item.href)} aria-current={isCurrent(item.href, path) ? 'page' : undefined}>
+              {item.label}
+            </a>
+          </li>
+        ))
+      }
+      <li><a href={url('/join/')} aria-current={isCurrent('/join/', path) ? 'page' : undefined}>Join the lab</a></li>
+      <li><a href={url('/contact/')} aria-current={isCurrent('/contact/', path) ? 'page' : undefined}>Contact</a></li>
+    </ul>
+  </nav>
+  <div class="menu__foot">
+    <ThemeToggle withLabel />
+  </div>
+</dialog>
+
+<script>
+  // ---- Menu panel: a modal dialog (focus stays inside, Escape closes it) ----
+  const dialog = document.getElementById('menu-panel') as HTMLDialogElement | null;
+  const openBtn = document.querySelector<HTMLButtonElement>('[data-menu-open]');
+  const closeBtn = document.querySelector<HTMLButtonElement>('[data-menu-close]');
+  if (dialog && openBtn && closeBtn) {
+    openBtn.addEventListener('click', () => {
+      dialog.showModal();
+      openBtn.setAttribute('aria-expanded', 'true');
+    });
+    closeBtn.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('close', () => {
+      openBtn.setAttribute('aria-expanded', 'false');
+      openBtn.focus();
+    });
+    dialog.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => dialog.close()));
+    window.matchMedia('(min-width: 1100px)').addEventListener('change', (m) => {
+      if (m.matches && dialog.open) dialog.close();
+    });
+  }
+
+  // ---- The rail takes the colour of the section beside it ----
+  const rail = document.querySelector<HTMLElement>('[data-rail]');
+  if (rail) {
+    const fallback = rail.dataset.tone || 'ink';
+    let queued = false;
+    const sync = () => {
+      queued = false;
+      const wide = window.innerWidth >= 1100;
+      const r = rail.getBoundingClientRect();
+      // Desktop: the section at the middle of the screen, just right of the rail.
+      // Phone: the section just under the bar.
+      const x = wide ? r.right + 8 : window.innerWidth / 2;
+      const y = wide ? window.innerHeight / 2 : r.bottom + 4;
+      const els = document.elementsFromPoint(x, y);
+      let tone = fallback;
+      for (const el of els) {
+        if (rail.contains(el)) continue;
+        const t = el.closest<HTMLElement>('[data-tone]');
+        if (t && !rail.contains(t)) { tone = t.dataset.tone!; break; }
+      }
+      if (rail.dataset.tone !== tone) rail.dataset.tone = tone;
+    };
+    const queue = () => { if (!queued) { queued = true; requestAnimationFrame(sync); } };
+    window.addEventListener('scroll', queue, { passive: true });
+    window.addEventListener('resize', queue);
+    document.addEventListener('tonechange', queue);
+    queue();
+  }
+</script>
+
+<style>
+  /* ---- Shared ------------------------------------------------------------ */
+  .rail {
+    z-index: 50;
+    transition: background-color 300ms var(--ease), color 300ms var(--ease);
+  }
+  .rail__brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-height: var(--tap);
+    color: inherit;
+    text-decoration: none;
+  }
+  .rail__brand :global(img) { flex: none; width: 40px; height: auto; }
+  .rail__word { font-size: 1.3rem; font-weight: 750; font-stretch: 112%; letter-spacing: -0.02em; line-height: 1; }
+  .rail__nav ul { margin: 0; padding: 0; list-style: none; }
+  .rail__nav a,
+  .rail__join {
+    position: relative;
+    display: flex;
+    align-items: center;
+    color: inherit;
+    font-size: var(--fs-small);
+    font-stretch: var(--wdth-label);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .rail__menu {
+    display: none;
+    align-items: center;
+    min-height: var(--tap);
+    padding: 0 0.25rem;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-weight: 650;
+    font-stretch: 92%;
+    background-image: linear-gradient(var(--tone-thread), var(--tone-thread));
+    background-size: 100% 3px;
+    background-position: 0 calc(100% - 8px);
+    background-repeat: no-repeat;
+  }
+  .rail :global(.theme-toggle) { color: inherit; }
+
+  /* ---- Desktop: the vertical rail --------------------------------------- */
+  @media (min-width: 1100px) {
+    .rail {
+      position: fixed;
+      inset: 0 auto 0 0;
+      width: var(--rail-w);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 1.1rem 0 1rem;
+      box-shadow: inset -1px 0 0 var(--tone-line);
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+    .rail__word { display: none; }
+    .rail__nav { margin-top: clamp(1rem, 4vh, 2.5rem); }
+    .rail__nav ul { display: flex; flex-direction: column; gap: clamp(0.1rem, 1vh, 0.6rem); }
+    .rail__nav a,
+    .rail__join {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      min-width: var(--tap);
+      justify-content: center;
+      padding: 0.7rem 0;
+      font-size: clamp(0.95rem, 1.9vh, 1.0625rem);
+      letter-spacing: 0.01em;
+    }
+    /* The thread: on the right edge (left after rotation) of the current link. */
+    .rail__nav a::before,
+    .rail__join::before {
+      content: '';
+      position: absolute;
+      inset: 0.35rem auto 0.35rem 2px;
+      width: 4px;
+      background: var(--tone-thread);
+      transform: scaleY(0);
+      transition: transform var(--dur) var(--ease);
+    }
+    .rail__nav a:hover::before,
+    .rail__join:hover::before { transform: scaleY(0.5); }
+    .rail__nav a[aria-current='page']::before,
+    .rail__join[aria-current='page']::before { transform: none; }
+    .rail__end {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: auto;
+      padding-top: 1rem;
+    }
+    .rail__join {
+      font-weight: 750;
+      font-size: 1.0625rem;
+    }
+    :global(body) { padding-left: var(--rail-w); }
+  }
+
+  /* ---- Below 1100 px: the top bar --------------------------------------- */
+  @media (max-width: 1099px) {
+    .rail {
+      position: sticky;
+      top: 0;
+      display: flex;
+      align-items: center;
+      gap: var(--space-4);
+      min-height: var(--bar-h);
+      padding: 0 var(--gutter);
+      box-shadow: inset 0 -1px 0 var(--tone-line);
+    }
+    .rail__brand :global(img) { width: 34px; }
+    .rail__end { display: flex; align-items: center; gap: var(--space-3); margin-left: auto; }
+    .rail__end :global(.theme-toggle),
+    .rail__join { display: none; }
+    :global(html.js) .rail__nav { display: none; }
+    :global(html.js) .rail__menu { display: inline-flex; }
+    /* Without JavaScript: links in a wrapped row inside the bar */
+    :global(html:not(.js)) .rail { flex-wrap: wrap; padding-block: 0.5rem; }
+    :global(html:not(.js)) .rail__nav { order: 3; width: 100%; }
+    :global(html:not(.js)) .rail__nav ul { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
+    :global(html:not(.js)) .rail__nav a { min-height: var(--tap); }
+    :global(html:not(.js)) .rail__join { display: flex; }
+  }
+
+  /* ---- The full-screen menu panel --------------------------------------- */
+  .menu {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    padding: 0 var(--gutter) var(--space-6);
+    border: 0;
+    overflow-y: auto;
+  }
+  .menu[open] { display: flex; flex-direction: column; }
+  .menu::backdrop { background: var(--cobalt); }
+  .menu__top { display: flex; align-items: center; justify-content: space-between; min-height: var(--bar-h); }
+  .menu .rail__menu { display: inline-flex; }
+  .menu nav { margin-top: clamp(1.5rem, 6vh, 3rem); }
+  .menu ul { margin: 0; padding: 0; list-style: none; }
+  .menu nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 3.4rem;
+    color: #fff;
+    font-size: clamp(2rem, 9vw, 3.25rem);
+    font-weight: 700;
+    font-stretch: var(--wdth-display);
+    letter-spacing: -0.025em;
+    line-height: 1.05;
+    text-decoration: none;
+  }
+  .menu nav a[aria-current='page'] {
+    background: linear-gradient(var(--zari), var(--zari)) 0 calc(100% - 6px) / 100% 5px no-repeat;
+  }
+  .menu nav a:hover { background: linear-gradient(var(--zari), var(--zari)) 0 calc(100% - 6px) / 100% 3px no-repeat; }
+  .menu__foot { margin-top: auto; padding-top: var(--space-6); }
+</style>

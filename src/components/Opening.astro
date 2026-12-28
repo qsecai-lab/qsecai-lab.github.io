@@ -1,0 +1,410 @@
+---
+// The opening screen: a lattice you can play with.
+// A field of lattice points bleeds off every edge. One gold point sits off
+// the grid; a gold thread always joins it to the nearest lattice point, whose
+// cell lights up in a silk colour. Drag the point, tap anywhere on the
+// lattice, or focus it and use the arrow keys. Until touched it drifts slowly
+// (never with reduced motion). The lattice is not drawn under the text, so
+// headline and lattice share the screen without covering each other.
+// The headline and caption are awaiting the supervisor's approval (CONTENT-TODO.md).
+import { lab } from '../data/site';
+
+interface Props {
+  nextId: string;
+}
+const { nextId } = Astro.props;
+---
+
+<section class="open" data-tone="ink" aria-labelledby="open-title" data-opening>
+  <canvas class="open__canvas" aria-hidden="true" data-open-canvas></canvas>
+  <div
+    class="open__handle"
+    tabindex="0"
+    role="application"
+    aria-roledescription="movable point"
+    aria-label="Gold point. Move it with the arrow keys; Shift moves it further."
+    aria-describedby="open-caption"
+    data-open-handle
+    hidden
+  >
+  </div>
+  <p class="visually-hidden" aria-live="polite" data-open-status></p>
+
+  <div class="open__grid">
+    <p class="open__caption" id="open-caption" data-clear>
+      <span class="open__caption-lead">Find the nearest lattice point.</span>
+      In two dimensions your eye does it at once. In hundreds of dimensions no efficient method is known, even for a
+      quantum computer. Problems of this family protect ML-KEM and ML-DSA.
+    </p>
+
+    <div class="open__text" data-clear>
+      <h1 id="open-title">Security for the day quantum computers arrive.</h1>
+      <p class="open__lede">
+        {lab.shortName} is the {lab.name} at {lab.instituteShort}.
+      </p>
+      <a class="thread-link" href={`#${nextId}`}>See where it applies <span aria-hidden="true">↓</span></a>
+    </div>
+  </div>
+</section>
+
+<script>
+  const SILK = ['#0B4FB3', '#4A1FB0', '#A3124F', '#00566E', '#0B6B5E', '#8E2A12'];
+  const ZARI = '#F2B632';
+  const INK = '#01153A';
+  const TAN = Math.tan((14 * Math.PI) / 180);
+
+  const root = document.querySelector<HTMLElement>('[data-opening]');
+  const canvas = root?.querySelector<HTMLCanvasElement>('[data-open-canvas]');
+  const handle = root?.querySelector<HTMLElement>('[data-open-handle]');
+  const status = root?.querySelector<HTMLElement>('[data-open-status]');
+  const ctx = canvas?.getContext('2d');
+
+  if (root && canvas && handle && status && ctx) {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let W = 0, H = 0, dpr = 1;
+    // Basis: b1 across, b2 down and leaning back at 14 degrees.
+    let s = 64, b1 = { x: 64, y: 0 }, b2 = { x: -13, y: 52 }, origin = { x: 0, y: 0 };
+    let zones: DOMRect[] = [];
+    let anchor = { x: 0, y: 0 }, radius = 80;
+    const p = { x: 0, y: 0 };
+    let touched = false;
+    let visible = true;
+    let near = { i: 0, j: 0, x: 0, y: 0 };
+    let lastAnnounced = '';
+    let raf = 0;
+    let t0 = performance.now();
+
+    const det = () => b1.x * b2.y - b1.y * b2.x;
+    const toCoef = (x: number, y: number) => {
+      const dx = x - origin.x, dy = y - origin.y, d = det();
+      return { a: (dx * b2.y - dy * b2.x) / d, b: (b1.x * dy - b1.y * dx) / d };
+    };
+    const toPoint = (i: number, j: number) => ({ x: origin.x + i * b1.x + j * b2.x, y: origin.y + i * b1.y + j * b2.y });
+
+    function nearest(x: number, y: number) {
+      const c = toCoef(x, y);
+      const ri = Math.round(c.a), rj = Math.round(c.b);
+      let best = { i: ri, j: rj, ...toPoint(ri, rj) };
+      let bd = Infinity;
+      for (let di = -1; di <= 1; di++)
+        for (let dj = -1; dj <= 1; dj++) {
+          const q = toPoint(ri + di, rj + dj);
+          const d = (q.x - x) ** 2 + (q.y - y) ** 2;
+          if (d < bd) { bd = d; best = { i: ri + di, j: rj + dj, ...q }; }
+        }
+      return best;
+    }
+
+    const PAD = 22;
+    const inZone = (x: number, y: number, pad = PAD) =>
+      zones.some((r) => x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad);
+
+    function measure() {
+      const r = root!.getBoundingClientRect();
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = r.width; H = r.height;
+      canvas!.width = Math.round(W * dpr);
+      canvas!.height = Math.round(H * dpr);
+      s = Math.max(46, Math.min(84, W / 17));
+      b1 = { x: s, y: 0 };
+      b2 = { x: -s * 0.82 * TAN, y: s * 0.82 };
+      origin = { x: W / 2, y: H / 2 };
+      zones = Array.from(root!.querySelectorAll<HTMLElement>('[data-clear]')).map((el) => {
+        const e = el.getBoundingClientRect();
+        return new DOMRect(e.left - r.left, e.top - r.top, e.width, e.height);
+      });
+      // The drift anchor: the open spot furthest from the text and the edges.
+      let best = { x: W * 0.75, y: H * 0.3, d: 0 };
+      for (let gx = 0.08; gx <= 0.92; gx += 0.04)
+        for (let gy = 0.08; gy <= 0.92; gy += 0.04) {
+          const x = gx * W, y = gy * H;
+          let d = Math.min(x, W - x, y, H - y);
+          for (const z of zones) {
+            const dx = Math.max(z.left - x, 0, x - z.right);
+            const dy = Math.max(z.top - y, 0, y - z.bottom);
+            d = Math.min(d, Math.hypot(dx, dy));
+          }
+          if (d > best.d) best = { x, y, d };
+        }
+      anchor = { x: best.x, y: best.y };
+      radius = Math.max(24, Math.min(best.d - PAD - 16, s * 2.2));
+      if (!touched) {
+        const a = reduce.matches ? 0.9 : (performance.now() - t0) / 1000;
+        p.x = anchor.x + Math.cos(a * 0.21) * radius;
+        p.y = anchor.y + Math.sin(a * 0.33) * radius * 0.7;
+      } else if (inZone(p.x, p.y)) {
+        p.x = anchor.x; p.y = anchor.y;
+      }
+      draw();
+    }
+
+    function draw() {
+      ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx!.clearRect(0, 0, W, H);
+      near = nearest(p.x, p.y);
+
+      // Range of lattice indices covering the screen.
+      const corners = [toCoef(0, 0), toCoef(W, 0), toCoef(0, H), toCoef(W, H)];
+      const iMin = Math.floor(Math.min(...corners.map((c) => c.a))) - 1;
+      const iMax = Math.ceil(Math.max(...corners.map((c) => c.a))) + 1;
+      const jMin = Math.floor(Math.min(...corners.map((c) => c.b))) - 1;
+      const jMax = Math.ceil(Math.max(...corners.map((c) => c.b))) + 1;
+
+      // Clip away the text zones, so the lattice never runs under the words.
+      ctx!.save();
+      ctx!.beginPath();
+      ctx!.rect(0, 0, W, H);
+      for (const z of zones) ctx!.rect(z.right + PAD, z.top - PAD, -(z.width + PAD * 2), z.height + PAD * 2);
+      ctx!.clip('evenodd');
+
+      // The lit cell: the slanted cell centred on the nearest point.
+      const c = toPoint(near.i, near.j);
+      const hx = (b1.x + b2.x) / 2, hy = (b1.y + b2.y) / 2;
+      const kx = (b1.x - b2.x) / 2, ky = (b1.y - b2.y) / 2;
+      ctx!.fillStyle = SILK[(((near.i * 3 + near.j * 5) % 6) + 6) % 6];
+      ctx!.beginPath();
+      ctx!.moveTo(c.x - hx, c.y - hy);
+      ctx!.lineTo(c.x + kx, c.y + ky);
+      ctx!.lineTo(c.x + hx, c.y + hy);
+      ctx!.lineTo(c.x - kx, c.y - ky);
+      ctx!.closePath();
+      ctx!.fill();
+
+      // Faint warp and weft.
+      ctx!.strokeStyle = 'rgba(255,255,255,0.09)';
+      ctx!.lineWidth = 1;
+      ctx!.beginPath();
+      for (let j = jMin; j <= jMax; j++) {
+        const a = toPoint(iMin, j), b = toPoint(iMax, j);
+        ctx!.moveTo(a.x, a.y); ctx!.lineTo(b.x, b.y);
+      }
+      for (let i = iMin; i <= iMax; i++) {
+        const a = toPoint(i, jMin), b = toPoint(i, jMax);
+        ctx!.moveTo(a.x, a.y); ctx!.lineTo(b.x, b.y);
+      }
+      ctx!.stroke();
+
+      // Lattice points.
+      ctx!.fillStyle = 'rgba(255,255,255,0.62)';
+      for (let i = iMin; i <= iMax; i++)
+        for (let j = jMin; j <= jMax; j++) {
+          const q = toPoint(i, j);
+          if (q.x < -4 || q.y < -4 || q.x > W + 4 || q.y > H + 4) continue;
+          ctx!.fillRect(q.x - 1.75, q.y - 1.75, 3.5, 3.5);
+        }
+      ctx!.restore();
+
+      // The thread, the nearest point, the gold point.
+      ctx!.strokeStyle = ZARI;
+      ctx!.lineWidth = 3;
+      ctx!.beginPath();
+      ctx!.moveTo(p.x, p.y);
+      ctx!.lineTo(c.x, c.y);
+      ctx!.stroke();
+      ctx!.fillStyle = '#fff';
+      ctx!.fillRect(c.x - 4.5, c.y - 4.5, 9, 9);
+      ctx!.fillStyle = ZARI;
+      ctx!.strokeStyle = INK;
+      ctx!.lineWidth = 3;
+      ctx!.beginPath();
+      ctx!.arc(p.x, p.y, 10, 0, Math.PI * 2);
+      ctx!.fill();
+      ctx!.stroke();
+
+      handle!.style.transform = `translate(${p.x - 24}px, ${p.y - 24}px)`;
+      announce();
+    }
+
+    let announceTimer = 0;
+    function announce() {
+      if (!touched) return;
+      const key = `${near.i},${near.j}`;
+      if (key === lastAnnounced) return;
+      window.clearTimeout(announceTimer);
+      announceTimer = window.setTimeout(() => {
+        lastAnnounced = key;
+        status!.textContent = `Nearest lattice point: ${near.i} across, ${near.j} down. Its cell is lit.`;
+      }, 450);
+    }
+
+    function moveTo(x: number, y: number) {
+      x = Math.max(12, Math.min(W - 12, x));
+      y = Math.max(12, Math.min(H - 12, y));
+      if (inZone(x, y, PAD - 6)) return; // stay on the lattice, off the text
+      p.x = x; p.y = y;
+      draw();
+    }
+    function touch() {
+      if (touched) return;
+      touched = true;
+      cancelAnimationFrame(raf);
+    }
+
+    // Drift until touched.
+    function tick(now: number) {
+      if (touched || reduce.matches || !visible || document.hidden) return;
+      const a = (now - t0) / 1000;
+      p.x = anchor.x + Math.cos(a * 0.21) * radius;
+      p.y = anchor.y + Math.sin(a * 0.33) * radius * 0.7;
+      draw();
+      raf = requestAnimationFrame(tick);
+    }
+    const startDrift = () => {
+      cancelAnimationFrame(raf);
+      if (!touched && !reduce.matches && visible && !document.hidden) raf = requestAnimationFrame(tick);
+    };
+
+    // Drag the point (the handle stops the page from scrolling only while dragging it).
+    let dragging = false;
+    handle.addEventListener('pointerdown', (e) => {
+      touch();
+      dragging = true;
+      handle.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    });
+    handle.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const r = root.getBoundingClientRect();
+      moveTo(e.clientX - r.left, e.clientY - r.top);
+    });
+    const endDrag = () => (dragging = false);
+    handle.addEventListener('pointerup', endDrag);
+    handle.addEventListener('pointercancel', endDrag);
+
+    // Tap or click anywhere on the lattice to place the point there.
+    root.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement;
+      if (t.closest('a, button, [data-clear], [data-open-handle]')) return;
+      const r = root.getBoundingClientRect();
+      touch();
+      moveTo(e.clientX - r.left, e.clientY - r.top);
+    });
+
+    handle.addEventListener('keydown', (e) => {
+      const step = e.shiftKey ? 48 : 12;
+      const d: Record<string, [number, number]> = {
+        ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step],
+      };
+      const m = d[e.key];
+      if (!m) return;
+      e.preventDefault();
+      touch();
+      let nx = p.x + m[0], ny = p.y + m[1];
+      // Hop over a text zone instead of stopping at its edge.
+      for (let k = 0; k < 40 && inZone(nx, ny, PAD - 6); k++) { nx += m[0]; ny += m[1]; }
+      moveTo(nx, ny);
+    });
+
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; startDrift(); }).observe(root);
+    document.addEventListener('visibilitychange', startDrift);
+    reduce.addEventListener('change', () => { measure(); startDrift(); });
+    new ResizeObserver(() => measure()).observe(root);
+
+    handle.hidden = false;
+    measure();
+    startDrift();
+  }
+</script>
+
+<style>
+  .open {
+    position: relative;
+    isolation: isolate;
+    min-height: 100svh;
+    overflow: hidden;
+    display: grid;
+  }
+  @media (max-width: 1099px) {
+    .open { min-height: calc(100svh - var(--bar-h)); }
+  }
+  .open__canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+  }
+  /* Without JavaScript: a quiet static lattice. */
+  :global(html:not(.js)) .open::before {
+    content: '';
+    position: absolute;
+    inset: -10%;
+    z-index: -1;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.45) 1.8px, transparent 2.4px) 0 0 / 64px 52px;
+    transform: skewX(-14deg);
+    opacity: 0.6;
+  }
+
+  .open__handle {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 48px;
+    height: 48px;
+    touch-action: none;
+    cursor: grab;
+    z-index: 2;
+  }
+  .open__handle:active { cursor: grabbing; }
+  .open__handle:focus-visible {
+    outline: 3px solid var(--zari);
+    outline-offset: 4px;
+    box-shadow: none;
+  }
+
+  .open__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas:
+      '.    caption'
+      'text .';
+    gap: var(--space-6) var(--space-7);
+    padding: clamp(2rem, 5vh, 3.5rem) var(--gutter) clamp(2.25rem, 7vh, 4.5rem);
+    pointer-events: none;
+  }
+  .open__grid a { pointer-events: auto; }
+  .open__text { grid-area: text; align-self: end; pointer-events: auto; }
+  .open h1 {
+    max-width: 15.5em;
+    font-size: var(--fs-hero);
+    font-weight: 700;
+    font-stretch: 120%;
+    line-height: 0.94;
+    letter-spacing: -0.035em;
+    color: #fff;
+  }
+  .open__lede {
+    max-width: 34ch;
+    margin: clamp(1rem, 3vh, 1.75rem) 0 0.5rem;
+    font-size: var(--fs-lead);
+    line-height: 1.4;
+    color: var(--tone-fg-2);
+  }
+  .open .thread-link { font-size: 1.125rem; }
+
+  .open__caption {
+    grid-area: caption;
+    align-self: center;
+    justify-self: end;
+    max-width: 30ch;
+    margin: 0;
+    font-size: var(--fs-small);
+    font-stretch: 88%;
+    line-height: 1.5;
+    color: var(--tone-fg-2);
+    pointer-events: auto;
+  }
+  .open__caption-lead { display: block; margin-bottom: 0.3rem; color: #fff; font-weight: 650; font-stretch: 100%; }
+
+  @media (max-width: 899px) {
+    .open__grid {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(9rem, 1fr) auto auto;
+      grid-template-areas: '.' 'caption' 'text';
+      gap: var(--space-5);
+    }
+    .open h1 { font-size: clamp(2.6rem, 11.4vw, 4.5rem); }
+    .open__caption { justify-self: start; max-width: 40ch; font-size: 0.9375rem; }
+  }
+</style>

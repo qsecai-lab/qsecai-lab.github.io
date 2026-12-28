@@ -1,0 +1,68 @@
+---
+// The stand-in for a missing illustration: a woven lattice (jaal) drawn from
+// the section's own colours. Decorative, so hidden from screen readers.
+// `seed` changes which cells carry the accent, so no two fills look the same.
+import { silk, type Tone } from '../lib/art';
+
+interface Props {
+  tone: Tone;
+  accent?: Tone;
+  seed?: string;
+}
+const { tone, accent = tone === 'ink' ? 'cobalt' : 'ink', seed = tone } = Astro.props;
+
+const W = 960;
+const H = 720;
+const cw = 64; // cell width
+const ch = 52; // cell height
+const t = 0.2493; // tan(14deg)
+const bg = silk[tone];
+const acc = silk[accent];
+const light = tone === 'zari';
+const line = light ? 'rgba(1,21,58,0.22)' : 'rgba(255,255,255,0.18)';
+const dot = light ? 'rgba(1,21,58,0.5)' : 'rgba(255,255,255,0.55)';
+const shade = light ? 'rgba(1,21,58,0.07)' : 'rgba(0,0,0,0.12)';
+
+// Small deterministic random from the seed.
+let h = 2166136261;
+for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+const rand = () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0) % 10000) / 10000;
+
+const rows = Math.ceil(H / ch) + 1;
+const cols = Math.ceil((W + H * t) / cw) + 2;
+// Cell (i, j): a parallelogram leaning at 14deg, its top edge shifted right.
+const cell = (i: number, j: number) => {
+  const y0 = j * ch;
+  const y1 = y0 + ch;
+  const x = (i: number, y: number) => i * cw - (y - 0) * t + H * t * 0.5;
+  return `${x(i, y0)},${y0} ${x(i + 1, y0)},${y0} ${x(i + 1, y1)},${y1} ${x(i, y1)},${y1}`;
+};
+const accents: string[] = [];
+const n = 5 + Math.floor(rand() * 4);
+for (let k = 0; k < n; k++) accents.push(cell(Math.floor(rand() * (cols - 2)), Math.floor(rand() * (rows - 1))));
+const id = `lf-${Math.abs(h).toString(36)}`;
+---
+
+<svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+  <defs>
+    <pattern id={id} width={cw * 2} height={ch * 2} patternUnits="userSpaceOnUse" patternTransform="skewX(-14)">
+      <rect width={cw} height={ch} fill={shade}></rect>
+      <rect x={cw} y={ch} width={cw} height={ch} fill={shade}></rect>
+      <path d={`M0 0H${cw * 2}M0 ${ch}H${cw * 2}M0 0V${ch * 2}M${cw} 0V${ch * 2}`} stroke={line} stroke-width="1.5" fill="none"></path>
+      <circle cx="0" cy="0" r="2.6" fill={dot}></circle>
+      <circle cx={cw} cy="0" r="2.6" fill={dot}></circle>
+      <circle cx="0" cy={ch} r="2.6" fill={dot}></circle>
+      <circle cx={cw} cy={ch} r="2.6" fill={dot}></circle>
+      <circle cx={cw * 2} cy="0" r="2.6" fill={dot}></circle>
+      <circle cx="0" cy={ch * 2} r="2.6" fill={dot}></circle>
+      <circle cx={cw * 2} cy={ch} r="2.6" fill={dot}></circle>
+      <circle cx={cw} cy={ch * 2} r="2.6" fill={dot}></circle>
+      <circle cx={cw * 2} cy={ch * 2} r="2.6" fill={dot}></circle>
+    </pattern>
+  </defs>
+  <rect width={W} height={H} fill={bg}></rect>
+  <g transform={`translate(${-H * t * 0.5} 0)`}>
+    {accents.map((p) => <polygon points={p} fill={acc} opacity="0.9"></polygon>)}
+  </g>
+  <rect width={W} height={H} fill={`url(#${id})`}></rect>
+</svg>
