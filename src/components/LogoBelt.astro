@@ -2,6 +2,7 @@
 // The conveyor of collaborating institutions on the home page. Each logo sits
 // in a white circle and moves from left to right. It grows until it is full
 // size in the centre, shrinks again on the way out, and comes round for ever.
+// The institution's name moves along below its circle and keeps its size.
 // Data: src/data/institutions.yaml. Logo files: src/assets/logos/.
 //
 // - All circles follow the same path, one step apart, so nothing is repeated
@@ -41,11 +42,15 @@ const items = (await getInstitutions()).map(({ data: d }) => {
       items.map((d) => (
         <li>
           <a href={d.url} target="_blank" rel="noopener">
-            {d.img ? (
-              <img src={d.img.src} alt={d.alt} width={d.img.w} height={d.img.h} style={`--w:${d.img.w}px`} loading="lazy" decoding="async" />
-            ) : (
-              <span class="belt__name">{d.name}</span>
-            )}
+            <span class="belt__circle">
+              {d.img ? (
+                <img src={d.img.src} alt={d.alt} width={d.img.w} height={d.img.h} style={`--w:${d.img.w}px`} loading="lazy" decoding="async" />
+              ) : (
+                <span class="belt__short" aria-hidden="true">{d.short ?? d.name}</span>
+              )}
+            </span>
+            {/* Beside a logo the alt text already gives the name to screen readers. */}
+            <span class="belt__name" aria-hidden={d.img ? 'true' : undefined}>{d.name}</span>
           </a>
         </li>
       ))
@@ -61,18 +66,19 @@ const items = (await getInstitutions()).map(({ data: d }) => {
   function setup(root: HTMLElement) {
     const view = root.querySelector<HTMLElement>('[data-belt-view]')!;
     const items = Array.from(view.children) as HTMLElement[];
+    const circles = items.map((el) => el.querySelector<HTMLElement>('.belt__circle')!);
     const btn = root.querySelector<HTMLButtonElement>('[data-belt-btn]')!;
     const label = root.querySelector<HTMLElement>('[data-belt-label]')!;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
     const st = { user: false, hover: false, focus: false, off: true };
     const n = items.length;
-    let anims: Animation[] = [];
+    let anims: Animation[] = []; // one per item to move it, then one per circle to size it
     let stepMs = 0; // time between one logo and the next in the centre
     let lastW = 0;
 
     /** Circle k is in the centre when the belt has moved k steps. */
     const timeOf = (k: number, steps: number) => (((steps - k + n / 2) % n) + n) % n * stepMs;
-    const setPlace = (steps: number) => anims.forEach((a, k) => (a.currentTime = timeOf(k, steps)));
+    const setPlace = (steps: number) => anims.forEach((a, k) => (a.currentTime = timeOf(k % n, steps)));
     const getPlace = () => (anims.length ? Number(anims[0].currentTime) / stepMs - n / 2 : 0);
 
     function update() {
@@ -104,13 +110,18 @@ const items = (await getInstitutions()).map(({ data: d }) => {
         const e = near * near * (3 - 2 * near); // smooth
         return {
           offset: d / n + 0.5,
-          transform: `translateX(${mid + d * step}px) scale(${SMALL + (1 - SMALL) * e})`,
+          x: `translateX(${mid + d * step}px)`,
+          size: `scale(${SMALL + (1 - SMALL) * e})`,
         };
       };
       const frames = [at(-n / 2)];
       for (let i = -12; i <= 12; i++) frames.push(at((i / 12) * REACH));
       frames.push(at(n / 2));
-      anims = items.map((el) => el.animate(frames, { duration: stepMs * n, iterations: Infinity }));
+      const timing = { duration: stepMs * n, iterations: Infinity };
+      anims = [
+        ...items.map((el) => el.animate(frames.map((f) => ({ offset: f.offset, transform: f.x })), timing)),
+        ...circles.map((el) => el.animate(frames.map((f) => ({ offset: f.offset, transform: f.size })), timing)),
+      ];
       setPlace(place);
       update();
     }
@@ -200,26 +211,33 @@ const items = (await getInstitutions()).map(({ data: d }) => {
     padding: 0.75rem var(--gutter);
     list-style: none;
   }
-  .belt__view li { flex: none; width: var(--circle); height: var(--circle); }
+  .belt__view li { flex: none; width: var(--circle); }
   /* White in both themes: the logos are made for white and are not recoloured. */
-  .belt__view a {
+  .belt__circle {
     display: grid;
     place-items: center;
-    width: 100%;
-    height: 100%;
+    width: var(--circle);
+    height: var(--circle);
+    transform-origin: 50% 100%; /* stands on its name while it changes size */
     border: 3px solid var(--zari);
     border-radius: 50%;
     background: #fff;
     color: var(--ink);
-    text-decoration: none;
   }
+  .belt__view a { display: block; color: var(--text); text-decoration: none; }
+  .belt__view a:focus-visible { outline: none; box-shadow: none; }
+  .belt__view a:focus-visible .belt__circle { outline: 3px solid var(--focus); outline-offset: 3px; }
   .belt__view img { width: calc(var(--w) * var(--k)); max-width: none; height: auto; }
+  .belt__short { max-width: 80%; font-size: 1.75rem; font-weight: 600; line-height: 1.1; text-align: center; }
   .belt__name {
-    max-width: 78%;
-    font-size: 1.1875rem;
-    font-weight: 500;
-    line-height: 1.15;
+    display: block;
+    min-height: 3.75em; /* room for three lines */
+    margin-top: 0.75rem;
+    font-size: var(--fs-small);
+    font-weight: 550;
+    line-height: 1.25;
     text-align: center;
+    text-wrap: balance;
   }
   .belt__view a:hover .belt__name { text-decoration: underline; text-decoration-thickness: 2px; }
 
@@ -227,7 +245,7 @@ const items = (await getInstitutions()).map(({ data: d }) => {
   .belt--live .belt__view {
     position: relative;
     display: block;
-    height: calc(var(--circle) + 2rem);
+    height: calc(var(--circle) + 6.5rem);
     padding: 0;
     overflow: hidden;
     overflow: clip;
@@ -236,6 +254,7 @@ const items = (await getInstitutions()).map(({ data: d }) => {
 
   @media (max-width: 767px) {
     .belt { --circle: 136px; --k: 0.7727; }
-    .belt__name { font-size: 0.9375rem; }
+    .belt__short { font-size: 1.375rem; }
+    .belt__name { font-size: var(--fs-xs); }
   }
 </style>

@@ -2,7 +2,9 @@
 #
 # order:      place on the belt, from left to right.
 # logo:       file name in src/assets/logos/. Leave it out if there is no file yet.
-# showLogo:   true shows the logo; false shows the name as text in the same place.
+# showLogo:   true shows the logo; false shows a short name as text in the circle.
+# short:      the text in the circle while showLogo is false. The full name is
+#             always shown below the circle.
 # scale:      optional, 1 is normal. Makes one logo a little larger or smaller.
 # source:     the page the logo came from.
 # permission: yes / asked / not asked
@@ -11,10 +13,10 @@
 # Once permission is given and the file is in src/assets/logos/ under the name
 # below, change showLogo to true.
 
-- { id: ucd, order: 1, name: University College Dublin, url: "https://www.ucd.ie", logo: ucd.svg, alt: University College Dublin, showLogo: false, source: "https://www.ucd.ie/universityrelations/marketing/brandidentity/", permission: not asked }
+- { id: ucd, order: 1, name: University College Dublin, short: UCD, url: "https://www.ucd.ie", logo: ucd.svg, alt: University College Dublin, showLogo: false, source: "https://www.ucd.ie/universityrelations/marketing/brandidentity/", permission: not asked }
 - { id: vub, order: 2, name: Vrije Universiteit Brussel, url: "https://www.vub.be", logo: vub.webp, alt: Vrije Universiteit Brussel, showLogo: true, source: "https://www.vub.be/en/about-vub/key-data-vub/visual-identity-vub", permission: not asked }
 # Surrey's site only offers a white logo, which cannot be seen on the white band.
-- { id: surrey, order: 3, name: University of Surrey, url: "https://www.surrey.ac.uk", logo: surrey.svg, alt: University of Surrey, showLogo: false, source: "https://www.surrey.ac.uk", permission: not asked }
+- { id: surrey, order: 3, name: University of Surrey, short: Surrey, url: "https://www.surrey.ac.uk", logo: surrey.svg, alt: University of Surrey, showLogo: false, source: "https://www.surrey.ac.uk", permission: not asked }
 - { id: oulu, order: 4, name: University of Oulu, url: "https://www.oulu.fi/en", logo: oulu.webp, alt: University of Oulu, showLogo: true, source: "https://www.oulu.fi/en/brand-guidelines/design-elements/logo", permission: not asked }
 - { id: vtt, order: 5, name: VTT Technical Research Centre of Finland, url: "https://www.vttresearch.com", logo: vtt.svg, alt: VTT Technical Research Centre of Finland, showLogo: true, source: "https://styleguide.vttresearch.com/en/brand-basics/logo-and-brand-promise", permission: not asked }
 - { id: cttc, order: 6, name: CTTC, url: "https://www.cttc.cat", logo: cttc.webp, alt: CTTC, showLogo: true, source: "https://www.cttc.cat", permission: not asked }
@@ -22,8 +24,8 @@
 - { id: sorbonne-paris-nord, order: 8, name: Université Sorbonne Paris Nord, url: "https://www.univ-spn.fr", logo: sorbonne-paris-nord.webp, alt: Université Sorbonne Paris Nord, showLogo: true, source: "https://www.univ-spn.fr", permission: not asked }
 - { id: zhaw, order: 9, name: ZHAW, url: "https://www.zhaw.ch", logo: zhaw.webp, alt: ZHAW, showLogo: true, source: "https://www.zhaw.ch/en/engineering/about-us/media", permission: not asked }
 # Florida Tech's logo page asks for a staff login.
-- { id: florida-tech, order: 10, name: Florida Institute of Technology, url: "https://www.fit.edu", logo: florida-tech.svg, alt: Florida Institute of Technology, showLogo: false, source: "https://www.fit.edu/marketing-and-communications/marcomm-toolbox/logos-and-marks/", permission: not asked }
+- { id: florida-tech, order: 10, name: Florida Institute of Technology, short: Florida Tech, url: "https://www.fit.edu", logo: florida-tech.svg, alt: Florida Institute of Technology, showLogo: false, source: "https://www.fit.edu/marketing-and-communications/marcomm-toolbox/logos-and-marks/", permission: not asked }
 - { id: bogazici, order: 11, name: Boğaziçi University, url: "https://bogazici.edu.tr", logo: bogazici.webp, alt: Boğaziçi University, showLogo: true, scale: 1.15, source: "https://bogazici.edu.tr/en/pages/bogazici-university-corporate-logos/776", permission: not asked }
-- { id: mit, order: 12, name: MIT, url: "https://www.mit.edu", logo: mit.svg, alt: MIT, showLogo: false, source: "https://brand.mit.edu/logos-marks/mit-logo", permission: not asked }
+- { id: mit, order: 12, name: Massachusetts Institute of Technology, short: MIT, url: "https://www.mit.edu", logo: mit.svg, alt: Massachusetts Institute of Technology, showLogo: false, source: "https://brand.mit.edu/logos-marks/mit-logo", permission: not asked }
 - { id: ets, order: 13, name: ÉTS Montréal, url: "https://www.etsmtl.ca", logo: ets.webp, alt: ÉTS Montréal, showLogo: true, source: "https://www.etsmtl.ca/a-propos/logos-et-identite-visuelle", permission: not asked }
 - { id: asia-university, order: 14, name: "Asia University, Taiwan", url: "https://www.asia.edu.tw", logo: asia-university.webp, alt: "Asia University, Taiwan", showLogo: true, source: "https://web.asia.edu.tw", permission: not asked }

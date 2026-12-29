@@ -123,6 +123,7 @@ const institutions = defineCollection({
     name: z.string(),
     url: z.url(),
     logo: z.string().optional(),
+    short: z.string().optional(),
     alt: z.string(),
     showLogo: z.boolean(),
     scale: z.number().min(0.5).max(1.6).default(1),
