@@ -6,8 +6,8 @@
 // Below 1100 px: a slim top bar with the emblem and a Menu button that opens a
 // full-screen panel in one flat colour. Without JavaScript the links show in
 // the bar instead.
-import { Picture } from 'astro:assets';
-import emblem from '../assets/brand/emblem.png';
+import { Image } from 'astro:assets';
+import emblem from '../assets/brand/emblem.webp';
 import ThemeToggle from './ThemeToggle.astro';
 import { nav } from '../data/site';
 import { url, isCurrent } from '../lib/url';
@@ -21,12 +21,11 @@ const path = Astro.url.pathname;
 
 <header class="rail" data-tone={tone} data-rail>
   <a class="rail__brand" href={url('/')} aria-label="QSecAI home">
-    <Picture
+    <Image
       src={emblem}
       widths={[40, 80]}
       sizes="40px"
-      formats={['avif', 'webp']}
-      fallbackFormat="webp"
+      format="webp"
       alt=""
       width={40}
       height={Math.round((40 * emblem.height) / emblem.width)}

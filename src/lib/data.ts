@@ -31,13 +31,9 @@ export async function getCollaborators() {
   return (await getCollection('collaborators')).sort((a, b) => a.data.order - b.data.order);
 }
 
-/** Collaborating institutions, unique, in data order. */
-export async function getInstitutions(): Promise<string[]> {
-  const seen = new Set<string>();
-  for (const c of await getCollaborators()) {
-    for (const inst of c.data.institution.split(' / ')) seen.add(inst.trim());
-  }
-  return [...seen];
+/** Collaborating institutions for the logo belt. */
+export async function getInstitutions() {
+  return (await getCollection('institutions')).sort((a, b) => a.data.order - b.data.order);
 }
 
 function dateKey(d: string) {

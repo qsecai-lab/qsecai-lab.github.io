@@ -240,14 +240,18 @@ const { nextId } = Astro.props;
       cancelAnimationFrame(raf);
     }
 
-    // Drift until touched.
+    // Drift until touched. It is slow, so 30 frames a second look the same as
+    // 60 and cost half the work.
+    let lastDraw = 0;
     function tick(now: number) {
       if (touched || reduce.matches || !visible || document.hidden) return;
+      raf = requestAnimationFrame(tick);
+      if (now - lastDraw < 30) return;
+      lastDraw = now;
       const a = (now - t0) / 1000;
       p.x = anchor.x + Math.cos(a * 0.21) * radius;
       p.y = anchor.y + Math.sin(a * 0.33) * radius * 0.7;
       draw();
-      raf = requestAnimationFrame(tick);
     }
     const startDrift = () => {
       cancelAnimationFrame(raf);

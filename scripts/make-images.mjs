@@ -42,13 +42,13 @@ const emblemBox = await alphaBox(SRC, 1520);
 const fullBox = await alphaBox(SRC, meta.height, 1, 1860);
 console.log('emblem box', emblemBox, 'full box', fullBox);
 
-// Emblem master (transparent), 1000 px wide. Astro turns this into AVIF/WebP
+// Emblem master (transparent), 1000 px wide. Astro turns this into WebP
 // at the sizes each page uses.
 const emblem = sharp(SRC).extract(emblemBox);
-await emblem.clone().resize({ width: 1000 }).png({ compressionLevel: 9 }).toFile(path.join(ASSETS, 'emblem.png'));
+await emblem.clone().resize({ width: 1000 }).webp({ quality: 95, effort: 6 }).toFile(path.join(ASSETS, 'emblem.webp'));
 
 // Full logo (emblem + wordmark), only for large sizes on navy.
-await sharp(SRC).extract(fullBox).resize({ width: 1000 }).png({ compressionLevel: 9 }).toFile(path.join(ASSETS, 'logo-full.png'));
+await sharp(SRC).extract(fullBox).resize({ width: 1000 }).webp({ quality: 95, effort: 6 }).toFile(path.join(ASSETS, 'logo-full.webp'));
 
 // Square emblem on a transparent canvas, used for favicons.
 async function squareEmblem(size, { background = { r: 0, g: 0, b: 0, alpha: 0 }, pad = 0 } = {}) {
@@ -94,7 +94,7 @@ await sharp({ create: { width: 1200, height: 630, channels: 4, background: NAVY 
 
 // Research map figure: resized copies of the infographic (shown once, on /research/).
 await sharp('source-assets/Quantum-Safe_Cybersecurity_Lab_Infographic_1.png')
-  .png({ compressionLevel: 9 })
-  .toFile(path.join(ASSETS, 'research-map.png'));
+  .webp({ quality: 92, effort: 6 })
+  .toFile(path.join(ASSETS, 'research-map.webp'));
 
 console.log('Images written to', ASSETS, 'and', PUBLIC);

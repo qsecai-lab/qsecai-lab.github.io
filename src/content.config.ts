@@ -116,6 +116,21 @@ const collaborators = defineCollection({
   }),
 });
 
+const institutions = defineCollection({
+  loader: file('src/data/institutions.yaml'),
+  schema: z.object({
+    order: z.number(),
+    name: z.string(),
+    url: z.url(),
+    logo: z.string().optional(),
+    alt: z.string(),
+    showLogo: z.boolean(),
+    scale: z.number().min(0.5).max(1.6).default(1),
+    source: z.url(),
+    permission: z.enum(['yes', 'asked', 'not asked']),
+  }),
+});
+
 const news = defineCollection({
   loader: file('src/data/news.yaml'),
   schema: z.object({
@@ -140,4 +155,4 @@ const talks = defineCollection({
   }),
 });
 
-export const collections = { publications, themes, projects, people, profiles, collaborators, news, talks };
+export const collections = { publications, themes, projects, people, profiles, collaborators, institutions, news, talks };

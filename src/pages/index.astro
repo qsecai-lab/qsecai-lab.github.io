@@ -8,8 +8,9 @@ import ThemeCard from '../components/ThemeCard.astro';
 import PubItem from '../components/PubItem.astro';
 import ProjectCard from '../components/ProjectCard.astro';
 import TeamRow from '../components/TeamRow.astro';
+import LogoBelt from '../components/LogoBelt.astro';
 import { getPublications, uniqueKeys, typePlural, type PubType } from '../lib/publications';
-import { getThemes, getThemeNames, getProjects, getPeople, getInstitutions } from '../lib/data';
+import { getThemes, getThemeNames, getProjects, getPeople } from '../lib/data';
 import { join } from '../data/join';
 import { lab } from '../data/site';
 import { url } from '../lib/url';
@@ -21,7 +22,6 @@ const themes = await getThemes();
 const themeNames = await getThemeNames();
 const projects = await getProjects();
 const people = (await getPeople()).filter((p) => p.data.group !== 'alumni');
-const institutions = await getInstitutions();
 
 // ---- Latest publications: newest 6, and newest 6 of each type ----
 const types: PubType[] = ['journal', 'conference', 'chapter'];
@@ -117,13 +117,8 @@ const relatedPapers = Object.fromEntries(
         <a class="btn btn--outline" href={url('/team/')}>Meet the team</a>
       </div>
       <TeamRow people={people} label="Lab members" />
-      <div class="collab">
-        <h3 class="collab__title">Collaborating institutions</h3>
-        <p class="collab__list">
-          {institutions.map((inst, i) => <>{inst}{i < institutions.length - 1 && <span aria-hidden="true"> · </span>}</>)}
-        </p>
-      </div>
     </div>
+    <LogoBelt />
   </section>
 
   <!-- Join -->
@@ -225,25 +220,6 @@ const relatedPapers = Object.fromEntries(
     list-style: none;
   }
   @media (max-width: 767px) { .project-grid { grid-template-columns: 1fr; } }
-
-  .collab {
-    display: grid;
-    grid-template-columns: 14rem 1fr;
-    gap: var(--space-3) var(--space-6);
-    margin-top: var(--space-7);
-    padding-top: var(--space-5);
-    border-top: 1px solid var(--line-strong);
-  }
-  .collab__title {
-    font-size: var(--fs-xs);
-    font-weight: 750;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--muted);
-    line-height: 1.9;
-  }
-  .collab__list { margin: 0; color: var(--text-2); line-height: 1.8; }
-  @media (max-width: 767px) { .collab { grid-template-columns: 1fr; } }
 
   .join-cta {
     display: grid;

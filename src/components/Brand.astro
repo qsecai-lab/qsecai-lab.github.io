@@ -1,7 +1,7 @@
 ---
 // The emblem next to live text "QSecAI". Used in the header and footer.
-import { Picture } from 'astro:assets';
-import emblem from '../assets/brand/emblem.png';
+import { Image } from 'astro:assets';
+import emblem from '../assets/brand/emblem.webp';
 import { url } from '../lib/url';
 
 interface Props {
@@ -12,12 +12,11 @@ const { size = 38, tone = 'auto' } = Astro.props;
 ---
 
 <a href={url('/')} class:list={['brand', `brand--${tone}`]} aria-label="QSecAI home">
-  <Picture
+  <Image
     src={emblem}
     widths={[size, size * 2]}
     sizes={`${size}px`}
-    formats={['avif', 'webp']}
-    fallbackFormat="webp"
+    format="webp"
     alt=""
     width={size}
     height={Math.round((size * emblem.height) / emblem.width)}

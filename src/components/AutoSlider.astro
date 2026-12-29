@@ -133,6 +133,16 @@ const interval = sliderTiming[name];
 
     const toneOf = (k: number) => slides[k].dataset.tone;
 
+    // Fetch and decode the next picture early, but only once the slider is on
+    // screen, so it never competes with the first screen of the page.
+    function preloadNext() {
+      if (st.offscreen) return;
+      slides[(st.i + 1) % n].querySelectorAll('img').forEach((img) => {
+        img.loading = 'eager';
+        img.decode().catch(() => {});
+      });
+    }
+
     let toneTimer = 0;
     function setTone() {
       window.clearTimeout(toneTimer);
@@ -152,12 +162,12 @@ const interval = sliderTiming[name];
         else if (k === next) state = 'next';
         s.dataset.state = state;
         s.inert = k !== st.i;
-        if (k === next) s.querySelectorAll('img').forEach((img) => (img.loading = 'eager'));
       });
       picks.forEach((p, k) => {
         if (k === st.i) p.setAttribute('aria-current', 'true');
         else p.removeAttribute('aria-current');
       });
+      preloadNext();
       // The controls take the new colour halfway through the weave.
       if (!animate) setTone();
       if (!restartFill) return;
@@ -176,7 +186,7 @@ const interval = sliderTiming[name];
       incoming.classList.add('weave-in');
       outgoing.classList.add('weave-out');
       window.clearTimeout(toneTimer);
-      toneTimer = window.setTimeout(setTone, 380);
+      toneTimer = window.setTimeout(setTone, 280); // half of --weave-dur
       const done = () => {
         if (id !== weaveId) return; // a newer change has taken over
         weaveId++;
@@ -278,6 +288,7 @@ const interval = sliderTiming[name];
       ([entry]) => {
         const half = entry.intersectionRatio >= 0.5 || entry.intersectionRect.height >= window.innerHeight * 0.5;
         st.offscreen = !half;
+        preloadNext();
         update();
       },
       { threshold: [0, 0.25, 0.5, 0.75, 1] },

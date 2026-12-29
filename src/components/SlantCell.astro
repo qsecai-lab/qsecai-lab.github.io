@@ -3,7 +3,7 @@
 // src/assets/art/ when the file exists, and a woven lattice when it does not.
 // Size the cell from outside (width and height, or aspect-ratio); the slant
 // stays at 14 degrees whatever its size.
-import { Picture } from 'astro:assets';
+import { Image } from 'astro:assets';
 import LatticeFill from './LatticeFill.astro';
 import { getArt, type Tone } from '../lib/art';
 
@@ -43,13 +43,13 @@ const image = getArt(art);
   <div class="cell__clip">
     {
       image ? (
-        <Picture
+        <Image
           src={image}
           alt={alt}
           widths={widths.filter((w) => w <= image.width).concat(image.width < widths[0] ? [image.width] : [])}
           sizes={sizes}
-          formats={['avif', 'webp']}
-          fallbackFormat="webp"
+          format="webp"
+          quality={45}
           loading={loading}
           decoding="async"
           fetchpriority={fetchpriority}

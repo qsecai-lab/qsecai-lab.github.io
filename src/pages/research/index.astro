@@ -1,11 +1,11 @@
 ---
 import { getEntry } from 'astro:content';
-import { Picture, getImage } from 'astro:assets';
+import { Image, getImage } from 'astro:assets';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import HandshakeFigure from '../../components/HandshakeFigure.astro';
 import ThemeCard from '../../components/ThemeCard.astro';
 import SlantCell from '../../components/SlantCell.astro';
-import researchMap from '../../assets/brand/research-map.png';
+import researchMap from '../../assets/brand/research-map.webp';
 import { getThemes } from '../../lib/data';
 import { researchIntro, methods, applicationAreas } from '../../data/research';
 import { url } from '../../lib/url';
@@ -37,7 +37,7 @@ const mapLarge = await getImage({ src: researchMap, width: 1672, format: 'webp',
         accent="cobalt"
         bleed="right"
         sizes="(min-width: 1200px) 92vw, 100vw"
-        widths={[640, 1000, 1400, 2000, 2800]}
+        widths={[640, 1000, 1400, 1800]}
         loading="eager"
       />
     </div>
@@ -76,14 +76,14 @@ const mapLarge = await getImage({ src: researchMap, width: 1672, format: 'webp',
             return (
               <li data-tone={a.tone} class:list={{ 'has-art': art }}>
                 {art && (
-                  <Picture
+                  <Image
                     class="areas__art"
                     src={art}
                     alt=""
-                    widths={[400, 640, 900]}
+                    widths={[400, 520, 640, 900]}
+                    quality={45}
                     sizes="(min-width: 1100px) 25vw, (min-width: 600px) 50vw, 100vw"
-                    formats={['avif', 'webp']}
-                    fallbackFormat="webp"
+                    format="webp"
                     loading="lazy"
                     decoding="async"
                   />
@@ -130,12 +130,11 @@ const mapLarge = await getImage({ src: researchMap, width: 1672, format: 'webp',
       </div>
       <figure class="map">
         <a href={mapLarge.src} class="map__link">
-          <Picture
+          <Image
             src={researchMap}
             widths={[640, 960, 1280]}
             sizes="(min-width: 1200px) 1160px, 100vw"
-            formats={['avif', 'webp']}
-            fallbackFormat="webp"
+            format="webp"
             alt="Research map of the QSecAI lab. At the centre, the QSecAI emblem with the words Post-Quantum Security. Around it: AI × Security (AI for security, security of AI, generative AI and LLM security, agentic AI security); core technologies (PQC, QKD, cryptography, formal verification); system security and architectures (5G/6G security, network slicing, zero trust, O-RAN/SDN/NFV, edge/MEC, privacy and identity); federated learning and federated unlearning; and eight application areas from drones to the smart grid. Opens the full-size image."
             loading="lazy"
           />

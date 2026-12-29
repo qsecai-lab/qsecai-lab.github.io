@@ -3,7 +3,7 @@
 // taller, and fades into the ink ground: strongest under the words on the
 // left, lighter to the right. Put it first inside <section class="page-head
 // page-head--art">. Draws nothing when the file is missing.
-import { Picture } from 'astro:assets';
+import { Image } from 'astro:assets';
 import { getArt } from '../lib/art';
 
 interface Props {
@@ -18,14 +18,14 @@ const image = getArt(art);
 
 {
   image && (
-    <Picture
+    <Image
       class="page-head__art"
       src={image}
       alt=""
-      widths={[640, 1000, 1400, 2000, 2600].filter((w) => w <= image.width)}
+      widths={[640, 1000, 1400, 1800].filter((w) => w <= image.width)}
       sizes="100vw"
-      formats={['avif', 'webp']}
-      fallbackFormat="webp"
+      format="webp"
+      quality={40}
       loading="eager"
       decoding="async"
       style={`object-position: ${position}`}

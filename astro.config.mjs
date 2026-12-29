@@ -30,6 +30,7 @@ export default defineConfig({
       },
     },
   ],
-  prefetch: false,
+  // Fetch a page when the pointer rests on its link, so it opens at once.
+  prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
   devToolbar: { enabled: false },
 });

@@ -48,7 +48,7 @@ const areas = await Promise.all(
   </header>
 
   {
-    areas.map((a, k) => (
+    areas.map((a) => (
       <article class="stage__slide" data-slide data-tone={a.tone}>
         <div class="stage__copy">
           <h3 class="stage__name">{a.name}</h3>
@@ -73,8 +73,8 @@ const areas = await Promise.all(
           accent={a.accent}
           bleed="right"
           sizes="(min-width: 900px) 62vw, 100vw"
-          widths={[480, 800, 1200, 1600, 2000]}
-          loading={k === 0 ? 'eager' : 'lazy'}
+          widths={[480, 800, 1200, 1600]}
+          loading="lazy"
         />
       </article>
     ))
@@ -229,8 +229,9 @@ const areas = await Promise.all(
       align-items: center;
       flex-wrap: wrap;
     }
-    :global(.stage) :global(.as__picker) { order: 5; flex: 1 0 100%; justify-content: space-between; }
-    :global(.stage) :global(.as__pick) { flex: 0 0 auto; width: 2.6rem; align-items: center; justify-content: center; }
+    /* .as is repeated so these win over the slider's own rules. */
+    :global(.stage.as) :global(.as__picker) { order: 5; flex: 1 0 100%; justify-content: space-between; }
+    :global(.stage.as) :global(.as__pick) { min-width: 0; align-items: center; justify-content: center; }
     :global(.stage) :global(.as__pick-label) {
       position: absolute;
       width: 1px; height: 1px;

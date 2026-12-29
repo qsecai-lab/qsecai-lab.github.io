@@ -104,7 +104,7 @@ code, kbd, pre, .mono { font-family: var(--font-mono); font-size: 0.86em; font-s
 .page-head { padding-block: clamp(3rem, 7vw, 5rem) clamp(2rem, 4vw, 3rem); background: var(--ink); color: #fff; }
 .page-head h1 { color: #fff; }
 .page-head p.lead { font-size: var(--fs-lead); color: #d9def0; max-width: 62ch; margin-top: var(--space-4); }
-.page-head a { color: #fff; }
+.page-head a:not(.btn) { color: #fff; }
 /* A header with an illustration behind it (PageHeadArt). The picture covers
    the header, which keeps its height; a gradient of the ink ground keeps the
    words readable on the left and lets the picture show on the right. */

@@ -92,7 +92,7 @@
   --tap: 44px;
 
   /* Motion: one transition for the whole site (the weave). */
-  --weave-dur: 760ms;
+  --weave-dur: 560ms;
   --ease: cubic-bezier(0.3, 0.6, 0.2, 1);
   --dur: 160ms;
 

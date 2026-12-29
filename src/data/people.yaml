@@ -1,7 +1,7 @@
 # PEOPLE
 # group: head | phd | ms | alumni
 # order: position within the group (lower first)
-# photo: optional, a file name inside src/assets/people/ (e.g. devanshi-goswami.jpg).
+# photo: optional, a file name inside src/assets/people/ (e.g. devanshi-goswami.webp).
 #        Without a photo, a tile with the person's initials is shown.
 #        Only add photos the person has agreed to publish.
 # Optional: topic, note, institute, links (list of { label, url })
@@ -14,7 +14,7 @@
   institute: IIT (BHU) Varanasi
   topic: Applied cryptography and network security
   profile: true
-  photo: awaneesh-kumar-yadav.png
+  photo: awaneesh-kumar-yadav.webp
 
 - id: devanshi-goswami
   group: phd
@@ -23,7 +23,7 @@
   role: PhD scholar
   institute: IIT (BHU) Varanasi
   note: Co-supervised, ongoing
-  photo: devanshi-goswami.jpeg
+  photo: devanshi-goswami.webp
   links:
     - label: LinkedIn
       url: https://www.linkedin.com/in/devanshi-goswami-5423a120b/
@@ -45,7 +45,7 @@
   institute: IIT Mandi
   topic: Post-Quantum Security
   note: Thesis submitted
-  photo: onkar-garg.jpeg
+  photo: onkar-garg.webp
   links:
     - label: LinkedIn
       url: https://www.linkedin.com/in/onkar-garg/
@@ -58,7 +58,7 @@
   role: MS (Research)
   institute: IIT Mandi
   topic: AI and Post-Quantum Security
-  photo: abhinav-dogra.jpg
+  photo: abhinav-dogra.webp
   links:
     - label: Personal website
       url: https://abhinav-dogra.github.io/
@@ -71,7 +71,7 @@
   role: MS (Research)
   institute: IIT Mandi
   topic: Federated Learning Security
-  photo: mitanshi.png
+  photo: mitanshi.webp
   links:
     - label: LinkedIn
       url: https://www.linkedin.com/in/mitanshi-k-717523263/
@@ -84,7 +84,7 @@
   role: MTech, completed
   institute: IIT Mandi
   topic: 6G O-RAN Security
-  photo: eshika-choudhary.jpg
+  photo: eshika-choudhary.webp
 
 - id: ganesh-pandit
   group: alumni
@@ -93,7 +93,7 @@
   role: MTech, completed
   institute: IIT Mandi
   topic: Quantum Key Distribution
-  photo: ganesh-pandit.jpg
+  photo: ganesh-pandit.webp
 
 - id: rahul-sood
   group: alumni

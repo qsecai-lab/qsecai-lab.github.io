@@ -74,6 +74,12 @@ Photos in use (`src/assets/people/`): Dr. Yadav, Devanshi Goswami, Onkar Garg, A
 
 - [ ] Permission and files for any institute (IIT (BHU)), funder (SPARC, ANRF, MeitY) or partner logos. Until then, all of these appear as text only.
 
+- [ ] **Logos of collaborating institutions** (the moving belt on the home page, `src/data/institutions.yaml`). The lab head to confirm the use of each logo with his contact there, then set `permission:` to `yes`. No institution has been asked yet.
+- [ ] **MIT:** the lab head to confirm that MIT should be listed as a collaborating institution at all.
+- [ ] **UCD and MIT** ask outside organisations for permission before using their logo. Once given, save the file as `src/assets/logos/ucd.svg` or `mit.svg` and set `showLogo: true`.
+- [ ] **Logos to download by hand** (shown as text until then): University of Surrey (its site only has a white version; ask for the colour one) and Florida Institute of Technology (its logo page needs a staff login). Save as `surrey.svg` and `florida-tech.svg`, then set `showLogo: true`. For a PNG or WebP, change the file name in `logo:` too.
+- [ ] **Inria:** the logo on its website includes the French Republic emblem. Ask Inria whether partners should use the version without it.
+
 ## 7. Projects
 
 - [ ] **Status of the MeitY project** ("Automated System for Cybersecurity Policies…"). The source only says it was awarded at IIT Mandi, so the site shows "Awarded". Change `status:` in `src/data/projects.yaml` to `ongoing` or `completed` if known.
